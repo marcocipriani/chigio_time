@@ -1117,6 +1117,19 @@ in scena, pause+SW+smart-exit nel widget, header assorbito, hero blu).
   background, app icon e sorgenti originali. Rigenerato `chigio-festeggia.png`
   per recuperare una versione celebrativa pulita dopo lo scontorno.
 
+## 2026-12-16 — Import Zucchetti 2026 + totalizzatori portale
+
+- **chore(scripts)** — nuovo `scripts/import_zucchetti.mjs` (firebase-admin,
+  dry-run di default, `--apply` scrive, `--offline` solo controlli CSV): importa
+  l'export Zucchetti (CSV `,`, date `D/M/YYYY`) in `users/{uid}/timesheets/{dateId}`
+  e `users/{uid}.portaleJson`. Regole giornata = `endTurn` (pranzo forzato
+  regola 9h, `extra = net + bancaOreMins − 456`, BOE `post_exit`); giorni futuri
+  saltati; `sliMins`/`sboMins` dei doc esistenti non toccati. Report
+  incongruenze: CSV interno (uscita attesa, buono pasto vs minimo BP, orari
+  malformati, giornate vuote, feriali mancanti), CSV vs Firestore, CSV vs
+  portale (ferie, buoni, maggior presenza mese). La colonna Zucchetti
+  `correzioni` coincide col pranzo forzato dalla regola 9h.
+
 ## 2026-06-29 — Feedback aptico (vibrazioni) su alcuni tap
 
 - **feat(ux)** — nuovo `lib/core/utils/haptics.dart`: wrapper sottile su
