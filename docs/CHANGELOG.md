@@ -1122,7 +1122,7 @@ in scena, pause+SW+smart-exit nel widget, header assorbito, hero blu).
 - **chore(scripts)** — nuovo `scripts/import_zucchetti.mjs` (firebase-admin,
   dry-run di default, `--apply` scrive, `--offline` solo controlli CSV): importa
   l'export Zucchetti (CSV `,`, date `D/M/YYYY`) in `users/{uid}/timesheets/{dateId}`
-  e `users/{uid}.portaleJson`. Regole giornata = `endTurn` (pranzo forzato
+  e `users/{uid}/private/portale` (come `savePortaleData`). Regole giornata = `endTurn` (pranzo forzato
   regola 9h, `extra = net + bancaOreMins − 456`, BOE `post_exit`); giorni futuri
   saltati; `sliMins`/`sboMins` dei doc esistenti non toccati. Report
   incongruenze: CSV interno (uscita attesa, buono pasto vs minimo BP, orari

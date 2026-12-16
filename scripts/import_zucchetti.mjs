@@ -1,5 +1,5 @@
 // Import a Zucchetti attendance export (CSV, comma-separated, Italian dates
-// D/M/YYYY) into users/{uid}/timesheets + users/{uid}.portaleJson, and print
+// D/M/YYYY) into users/{uid}/timesheets + users/{uid}/private/portale, and print
 // an inconsistency report (CSV internal checks, CSV vs Firestore, CSV vs portal).
 //
 // DRY-RUN by default. --apply writes. --offline skips Firestore (CSV checks only).
@@ -199,7 +199,12 @@ if (!offline) {
     }
   }
   if (apply) {
-    if (portale) batch.set(db.doc(`users/${uid}`), { portaleJson: portale, updatedAt: new Date() }, { merge: true });
+    if (portale) {
+      // Same shape as ProfileRepository.savePortaleData: private doc + drop legacy blob.
+      const { FieldValue } = await import('firebase-admin/firestore');
+      batch.set(db.doc(`users/${uid}/private/portale`), portale);
+      batch.set(db.doc(`users/${uid}`), { portaleJson: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    }
     await batch.commit();
   }
 }
