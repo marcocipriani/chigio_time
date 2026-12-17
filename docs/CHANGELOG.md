@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-17 — Caricamento della Home
+
+- **fix(ui)** — Il primo riquadro mantiene scala, posizione e dimensioni dal
+  caricamento Web alla Home Flutter. Le liste in caricamento restano entro i
+  bordi anche su schermi bassi.
+- **perf(home)** — Font e Firebase partono in parallelo. La colonna desktop
+  carica le card progressivamente. Solo i totalizzatori con dati del portale
+  richiedono il consumo annuale dei permessi.
+
 ## 2026-12-17 — Regole del portale, richieste future e storico totalizzatori
 
 - **fix(timesheet)** — Buoni pasto e maggior presenza seguono il portale:

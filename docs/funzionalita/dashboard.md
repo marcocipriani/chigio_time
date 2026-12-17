@@ -13,6 +13,14 @@ La skeleton globale riproduce hero, introduzione e prime card con un solo pulse
 condiviso; i caricamenti dei singoli widget restano locali e, se esiste già un
 valore, refresh e reload continuano a mostrare quel valore.
 
+Lo scheletro ha una colonna sotto 800 px e due da 800 px, con gli stessi
+margini di `HomeScrollView`. La prima sagoma è alta 300 px. La card effettiva
+adatta l’altezza allo stato del turno. Sia su mobile sia nella colonna destra
+desktop, le card secondarie vengono costruite man mano che ci si avvicina.
+La lettura annuale dei permessi parte solo al montaggio dei totalizzatori con
+dati del portale. Scorrere oltre la card e tornare indietro mantiene la lettura
+e il mese selezionato.
+
 Il timer mantiene il tick al secondo per sincronizzazione e pausa, ma l'hero
 grande osserva uno snapshot stabile al minuto. Solo la durata della pausa
 (`MM:SS`/`HH:MM:SS`) si ricostruisce ogni secondo; start, stop e cambio fase

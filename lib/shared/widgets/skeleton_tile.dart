@@ -113,15 +113,17 @@ class SkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SkeletonPulse(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < count; i++) ...[
-            if (i > 0) SizedBox(height: gap),
-            SkeletonTile(height: height),
+    return SingleChildScrollView(
+      primary: false,
+      physics: const NeverScrollableScrollPhysics(),
+      child: SkeletonPulse(
+        child: Column(
+          spacing: gap,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < count; i++) SkeletonTile(height: height),
           ],
-        ],
+        ),
       ),
     );
   }
