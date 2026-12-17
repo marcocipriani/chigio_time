@@ -56,6 +56,7 @@ Non esiste uno sprint successivo approvato.
 
 ### Piattaforma
 
+- [Microanimazioni e feedback aptico](./qualita/microanimazioni-e-aptica.md), proposta da provare su dispositivo a partire dalla timbratura;
 - smoke autenticati Web e push;
 - test comportamentali delle Firestore Rules con Emulator;
 - PWA install/offline feedback;

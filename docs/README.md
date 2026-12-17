@@ -90,6 +90,7 @@ alternative, decisione e conseguenze; non sono piani di implementazione.
 ### Qualità e riferimenti
 
 - [Standard dell’interfaccia](./qualita/interfaccia.md)
+- [Piano per microanimazioni e feedback aptico](./qualita/microanimazioni-e-aptica.md)
 - [Inventario componenti](./qualita/componenti.md)
 - [CCNL PCM](./ccnl/README.md)
 - [Glossario](./glossario.md)

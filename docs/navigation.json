@@ -91,6 +91,7 @@
       "title": "Qualità",
       "items": [
         {"title": "Principi di interfaccia", "path": "qualita/interfaccia.md", "description": "UX, accessibilità e prestazioni"},
+        {"title": "Microanimazioni e feedback aptico", "path": "qualita/microanimazioni-e-aptica.md", "description": "Proposta per schermata e prove su dispositivo"},
         {"title": "Catalogo componenti", "path": "qualita/componenti.md", "description": "Contratti dei widget condivisi"}
       ]
     },
