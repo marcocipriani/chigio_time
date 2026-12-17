@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-17 — Web 2026.12.17+25
+
+- **release(web)** — Solo Firebase Hosting `main`. La versione +24 serviva
+  ancora la pagina senza viewport mobile e il vecchio skeleton Flutter.
+  Su Chrome con profilo Pixel 7 da 412 px il browser riduceva la pagina al
+  42% prima di avviare Flutter.
+
 ## 2026-12-17 — Avvio Web su mobile
 
 - **fix(web)** — Il controllo prima del deploy individua anche lo skeleton
