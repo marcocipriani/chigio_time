@@ -47,7 +47,7 @@ Documento profilo e preferenze personali. Campi principali:
 | Identità | `name`, `administration`, `employmentType`, `gender`, `hasCompletedOnboarding` |
 | Struttura PCM | `dipartimento`, `sede`, `sedeId`, `sedeAddress`, `sedeLat`, `sedeLng`, `piano`, `stanza`, `interno`, `phoneNumber` |
 | Orario e soglie | `standardDailyMins`, `mealVoucherThresholdMins`, `monthlyArt9Hours`, `monthlySliHours`, `monthlySboHours`, `monthlyOvertimeHours` |
-| UI/preferenze | `themePreference`, `hiddenHomeWidgets`, `homeWidgetsOrder`, `featuredHomeWidgets`, `hiddenNavViews`, `highlightWidget` |
+| UI/preferenze | `themePreference`, `hiddenHomeWidgets`, `homeWidgetsOrder`, `featuredHomeWidgets`, `hiddenNavViews`, `highlightWidget`, `hiddenOvertimeGoals`, `overtimeGoalRemote` |
 | Social | `currentStatus`, `statusDate`, `coffeeAvailable`, `isPrivate` |
 | Notifiche | `exitNotifMins`, `doNotDisturb`, `silenceFrom`, `silenceTo`, `notifyMorningColleagues`, `morningColleaguesHour`, `notifyWeeklyRecap`, `weeklyRecapDay`, `weeklyRecapHour`, `monthlyOtAlertHours`, `notifyPayday`, `paydayDay` |
 | GPS | `gpsAutoClockIn`, `officeLat`, `officeLng`, `officeRadiusM` |

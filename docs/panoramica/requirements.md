@@ -42,6 +42,8 @@ Le scelte implementative non ovvie sono nelle [ADR](../decisioni/README.md).
   evidenza; la timbratura non è rimovibile.
 - **RF-18** — Con zero widget secondari l’Home mostra una CTA per aggiungere il
   primo widget.
+- **RF-18a** — Il widget Obiettivo del mese calcola la maggior presenza media
+  al giorno per riempire i tetti scelti, sui giorni in presenza rimasti.
 
 ### Cartellino e assenze
 

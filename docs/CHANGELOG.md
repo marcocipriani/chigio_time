@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-17 — Obiettivo del mese in Home
+
+- **feat(home)** — Nuovo widget che dice quanta maggior presenza fare in media
+  ogni giorno per riempire Art.9, SLI e SBO entro fine mese, contando i giorni
+  in presenza rimasti. A turno iniziato mostra anche l'uscita di oggi. Aperto,
+  stima l'uscita di ogni giorno.
+- **feat(home)** — I tetti scelti e i giorni di smart working previsti restano
+  salvati nel profilo (`hiddenOvertimeGoals`, `overtimeGoalRemote`).
+
 ## 2026-12-17 — Web 2026.12.17+25
 
 - **release(web)** — Solo Firebase Hosting `main`. La versione +24 serviva

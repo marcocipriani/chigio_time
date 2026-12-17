@@ -65,6 +65,20 @@ Con zero widget aggiuntivi compare `Costruisci la tua Home`. Dopo il primo
 widget la card grande viene sostituita dal comando compatto
 `Modifica widget`.
 
+### Obiettivo del mese
+
+Il widget dice quanta maggior presenza fare ogni giorno per completare Art.9,
+SLI e SBO entro fine mese. Le righe si sommano: `Art.9 + SLI` comprende
+entrambi.
+
+- Tocca un tetto per escluderlo, per esempio SBO nei mesi in cui non ti serve.
+  La scelta resta salvata finché non la cambi.
+- Festivi, ferie, assenze e smart working già nel Cartellino sono esclusi. Se
+  farai altro smart working, togli quei giorni con `−`: quando li registri, il
+  conto si aggiorna da solo.
+- A turno iniziato vedi a che ora uscire oggi. `Previsione per giorno` stima
+  l’uscita dei giorni successivi dai tuoi orari tipici del mese.
+
 ## Colleghi e notifiche
 
 La sezione Colleghi mostra gli utenti della stessa amministrazione e permette

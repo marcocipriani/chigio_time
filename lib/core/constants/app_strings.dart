@@ -777,6 +777,30 @@ abstract final class AppStrings {
   static const widgetTitleBancaOre = 'Banca ore';
   static const widgetTitleTotalizzatori = 'Totalizzatori portale';
   static const widgetTitleMaggiorPresenza = 'Maggior presenza';
+  static const goalTitle = 'Obiettivo del mese';
+  static String goalDaysLeft(int n) => switch (n) {
+    0 => 'Nessun giorno in presenza rimasto',
+    1 => '1 giorno in presenza',
+    _ => '$n giorni in presenza',
+  };
+  static const goalDayLess = 'Un giorno in presenza in meno';
+  static const goalDayMore = 'Un giorno in presenza in più';
+  static String goalRemoteNote(int n) => n == 1
+      ? 'Hai previsto 1 giorno di smart working ancora da registrare.'
+      : 'Hai previsto $n giorni di smart working ancora da registrare.';
+  static String goalMissing(String hm) => 'mancano $hm';
+  static String goalPerDay(String hm) => '+$hm al giorno';
+  static String goalExitToday(String time) => 'oggi esci alle $time';
+  static const goalExitTooLate = 'oggi oltre le 21:00';
+  static const goalDone = 'Completato ✓';
+  static const goalForecast = 'Previsione per giorno';
+  static const goalDayHeader = 'Giorno';
+  static String goalForecastNote(String entry, int pause) =>
+      'Uscita stimata entrando alle $entry con $pause minuti di pausa, i tuoi '
+      'valori tipici del mese. Il trattino indica oltre le 21:00.';
+  static const goalNoCaps =
+      'Imposta i tetti di Art.9, SLI e SBO nel profilo per vedere quanto manca.';
+  static const goalNoCapsCta = 'Profilo';
   static const whoAreYouTitle = 'Chi sei?';
   static const sauStepTitle = 'Straordinario autorizzato (SAU)';
   static const hireDateLabel = 'Data presa servizio';

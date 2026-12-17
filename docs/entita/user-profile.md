@@ -38,6 +38,8 @@ rappresentazione del documento Firestore `users/{uid}`, scritto da
 | `summaryShowProgress` | `bool` | preferenza utente | mostra/nascondi barre avanzamento nel widget blu (default `true`) |
 | `highlightWidget` | `String` | preferenza utente | widget in evidenza in dashboard: `'none'`/`'bankHours'`/`'overtime'`/`'mealCount'` (default `'none'`) |
 | ~~`portaleJson`~~ | `Map<String,dynamic>` | — | **migrato in `users/{uid}/private/portale`** (C1, 2026-07-06): dati HR non piu' sul doc leggibile dai colleghi; fallback legacy in `portaleRawProvider` |
+| `hiddenOvertimeGoals` | `List<String>` | preferenza utente | tetti esclusi dal widget "Obiettivo del mese": `art9`/`sli`/`sbo`; assente = nessuno |
+| `overtimeGoalRemote` | `Map` | preferenza utente | `{month: 'YYYY-MM', days: int}`: giorni di smart working previsti in tutto il mese, registrati compresi; vale solo per `month` |
 | `gpsAutoClockIn` | `bool` | preferenza utente | abilita prompt GPS auto-timbratura entrata (default `false`) |
 | `officeLat` | `double` | impostato da profilo GPS | latitudine ufficio (WGS84) |
 | `officeLng` | `double` | impostato da profilo GPS | longitudine ufficio (WGS84) |
@@ -103,4 +105,4 @@ rappresentazione del documento Firestore `users/{uid}`, scritto da
 - `updatedAt` lato dispositivo (per merge offline futuri).
 - Campo `schemaVersion` per gestire migrazioni.
 
-_Ultima revisione: 2026-07-22 — gate profilo tipizzato e marker locale positive-only._
+_Ultima revisione: 2026-12-17 — preferenze del widget Obiettivo del mese._

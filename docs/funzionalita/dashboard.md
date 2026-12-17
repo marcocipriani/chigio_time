@@ -36,6 +36,8 @@ restano aggiornamenti strutturali immediati.
 | `lib/features/dashboard/presentation/totalizzatori_provider.dart` | Provider dati portale PA da `portaleRawProvider` (private/portale, fallback legacy) |
 | `lib/features/dashboard/domain/totalizzatori.dart` | Modello `Totalizzatori` + `TotAlert` + `TotAlertLevel` |
 | `lib/features/dashboard/widgets/totalizzatori_section.dart` | `TotAlertBanner`, `BancaOreTile`, `TotalizzatoriSection`, contatori custom |
+| `lib/features/dashboard/widgets/overtime_goal_card.dart` | Widget "Obiettivo del mese" |
+| `lib/features/dashboard/domain/overtime_goal.dart` | Traguardi, giorni in presenza rimasti e uscita per un dato extra |
 | `lib/features/dashboard/widgets/favorite_colleagues_card.dart` | Preferiti in Home con quick action caffè/chiama |
 | `lib/features/dashboard/widgets/pcm_route_planner_card.dart` | Widget "Percorsi PCM" con stima tempi tra sedi |
 | `lib/core/data/pcm_catalog.dart` | Modello delle coppie PCM e aggregazione delle sedi |
@@ -189,6 +191,36 @@ Carta blu collassabile con voci configurabili dall'utente (via Profilo → Impos
 - `visibleItems` (List<String>, default `['art9','sli','sbo','op']`): voci visibili.
 
 Parametri Firestore letti: `summaryItems`, `summaryShowProgress`, `monthlyArt9Hours`, `monthlySliHours`, `monthlySboHours`, `monthlyOvertimeHours`.
+
+## Obiettivo del mese (`OvertimeGoalCard`)
+
+ID `overtimeGoal`. Mostra la maggior presenza media da fare ogni giorno per
+riempire i tetti del mese in corso.
+
+- **Traguardi** — una riga per tetto, cumulativa: `Art.9`, `Art.9 + SLI`,
+  `Art.9 + SLI + SBO`. Il mancante parte da `monthlyOvertime` (ADR-0020) e
+  comprende il debito del mese non ancora compensato. La media è il mancante
+  diviso per i giorni in presenza rimasti, arrotondata al minuto superiore.
+- **Filtri** — un tetto escluso vale zero, quindi le ore passano al tetto
+  successivo. La card "Maggior presenza" continua a seguire l'ordine del
+  portale: escludendo SLI le due card possono ripartire in modo diverso. Almeno
+  un tetto resta attivo. La scelta è in `hiddenOvertimeGoals` e vale finché
+  non cambia.
+- **Giorni in presenza** — lunedì–venerdì non festivi fino a fine mese, meno
+  smart working, ferie e assenze registrate, anche solo richieste. Oggi conta
+  finché il turno è aperto o può ancora iniziare, cioè prima delle 21:00.
+- **Correzione** — `−` e `+` impostano lo smart working previsto ma non ancora
+  registrato. `overtimeGoalRemote` tiene il totale del mese, registrati
+  compresi: registrare un giorno previsto non lo sottrae due volte. Il mese
+  successivo riparte da zero.
+- **Uscita di oggi** — solo a turno iniziato, con le pause reali. `exitForExtra`
+  segue la regola delle 9 ore di `recomputedFromSegments`; un test confronta le
+  due.
+- **Previsione per giorno** — uscita stimata da entrata e pausa mediane delle
+  presenze del mese (09:00 e 30 minuti se non ce ne sono). Oltre le 21:00
+  compare un trattino.
+
+Senza tetti configurati la card invita ad aprire il profilo.
 
 ## Stato "Completato"
 
@@ -448,4 +480,4 @@ nudge per fase montata. Le sole ombre ridotte nel percorso di scroll sono hero
 (`24/6`), widget in evidenza (`24/7`) e nav orizzontale (`20/7`): Aurora,
 tap-scale, transizioni di fase e `GlassCard` restano invariati.
 
-_Ultima revisione: 2026-12-17 — storico totalizzatori e monte ferie._
+_Ultima revisione: 2026-12-17 — widget Obiettivo del mese._

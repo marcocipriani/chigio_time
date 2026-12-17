@@ -2141,6 +2141,7 @@ void _showStatHighlightPanel(
 const _kHomeWidgetOptions = [
   (id: 'favorites', label: 'Colleghi preferiti', icon: '⭐'),
   (id: 'maggiorPresenza', label: 'Maggior presenza', icon: '📅'),
+  (id: 'overtimeGoal', label: 'Obiettivo del mese', icon: '🎯'),
   (id: 'counters', label: 'Contatori rapidi', icon: '🔢'),
   (id: 'bancaOre', label: 'Banca ore', icon: '🏦'),
   (id: 'totalizzatori', label: 'Totalizzatori portale', icon: '📊'),

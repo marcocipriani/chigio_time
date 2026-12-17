@@ -23,6 +23,7 @@ import '../widgets/favorite_colleagues_card.dart';
 import '../widgets/add_widgets_empty_state.dart';
 import '../widgets/home_loading_skeleton.dart';
 import '../widgets/orari_table_card.dart';
+import '../widgets/overtime_goal_card.dart';
 import '../widgets/pcm_route_planner_card.dart';
 import '../widgets/pomodoro_card.dart';
 import '../widgets/salary_card.dart';
@@ -179,6 +180,7 @@ class DashboardScreen extends ConsumerWidget {
             Widget buildHomeWidget(String id) => switch (id) {
               'favorites' => featured(id, const FavoriteColleaguesCard()),
               'maggiorPresenza' => featured(id, const _MaggiorPresenzaCard()),
+              'overtimeGoal' => featured(id, const OvertimeGoalCard()),
               'counters' => featured(id, const _HomeCountersRow()),
               'bancaOre' => featured(
                 id,

@@ -9,8 +9,8 @@ La Home è il cruscotto del turno. La timbratura è il contenuto primario e non
 può essere nascosta. Uscita prevista, stato, buono pasto e anomalie devono
 restare comprensibili senza aprire il Cartellino.
 
-I widget secondari sono personali: contatori, colleghi preferiti, percorsi PCM,
-tabella orari, Pomodoro e stipendio. Lo stato con zero widget deve insegnare
+I widget secondari sono personali: contatori, obiettivo del mese, colleghi
+preferiti, percorsi PCM, tabella orari, Pomodoro e stipendio. Lo stato con zero widget deve insegnare
 come costruire la Home.
 
 ## Cartellino — “Cosa ho registrato?”

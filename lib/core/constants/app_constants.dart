@@ -53,6 +53,7 @@ abstract final class AppConstants {
   static const homeWidgetIds = [
     'favorites',
     'maggiorPresenza',
+    'overtimeGoal',
     'counters',
     'bancaOre',
     'totalizzatori',
