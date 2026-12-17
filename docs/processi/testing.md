@@ -47,6 +47,7 @@ Functions devono passare, poi `flutter build web` + deploy (vedi
 | Servizi (legacy) | `test/core/services/chigio_phrase_engine_test.dart` | motore frasi Chigio: 3 generi M/F/A, pool orari, budget header. |
 | Core / sicurezza | `test/core/profile_doc_complete_test.dart` | gate onboarding: flag / name+employmentType; doc solo-`photoURL` → NON completo (no bypass / no re-onboarding). |
 | Core / routing | `test/core/profile_gate_test.dart`, `test/core/app_redirect_test.dart` | reducer cache/server/error, marker positive-only e truth table: solo server incompleto seleziona onboarding. |
+| Pubblicazione Web | `scripts/test/web_release.test.mjs` | rifiuta una pagina HTML o un programma JavaScript obsoleti anche a parità di versione. |
 | Bootstrap Web | `test/widget/app_bootstrap_test.dart`, `test/platform/web_bootstrap_loader_test.dart`, `test/platform/ui_font_assets_test.dart` | skeleton DOM/Flutter, retry, cache multi-tab, font UI locali e nessuna attesa font prima del primo `runApp()`. |
 | Performance Home | `test/widget/home_loading_skeleton_test.dart`, `test/widget/home_mobile_scroll_view_test.dart` | un solo pulse strutturale, costruzione progressiva dei widget su mobile e desktop, ripristino della posizione su mobile. |
 | Navigazione | `test/widget/main_shell_screen_test.dart`, `test/widget/floating_nav_test.dart` | cambio immediato, scorciatoie, area di tocco e posizione di scorrimento. |

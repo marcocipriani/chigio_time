@@ -20,7 +20,17 @@ node scripts/check_docs.mjs
 flutter build web --release
 ```
 
-La build deve contenere `build/web/version.json`.
+Al termine della compilazione eseguire il controllo dalla radice del progetto.
+
+```bash
+node scripts/check_web_release.mjs
+```
+
+Il controllo confronta la versione con `pubspec.yaml`, verifica che la pagina
+generata includa il bootstrap locale e riconosce il vecchio skeleton separato
+nel JavaScript. Il target `hosting:main` lo ripete automaticamente prima
+della pubblicazione. Attendere la fine della build prima del deploy. Evitare
+compilazioni simultanee nella stessa cartella di output.
 
 ## 3. Deploy
 
@@ -33,15 +43,23 @@ eseguirlo.
 
 ## 4. Verifica live
 
-Confrontare risposta e contenuto locale almeno per:
+Verificare subito il contenuto effettivo servito dal target `main`.
 
-- `version.json`;
-- `main.dart.js`;
-- `index.html`;
-- `flutter_bootstrap.js`.
+```bash
+node scripts/check_web_release.mjs --live
+```
+
+Lo script confronta i byte della risposta con la build locale e verifica
+`Cache-Control: no-cache` su `/`, `index.html`, `flutter_bootstrap.js`, `main.dart.js` e
+`version.json`.
+
+Una copia scaricata con la vecchia scadenza può restare valida fino a un’ora.
+Per la prova a freddo usare una sessione pulita. Su telefono da 390 px verificare
+che il primo riquadro sia largo 358 px e alto 300 px sia prima sia dopo il primo
+frame Flutter. Ripetere con la PWA già installata e tema scuro.
 
 La parità statica dimostra il deploy dell'artefatto, non il funzionamento di
 login, profilo o flussi autenticati. Per questi serve uno smoke separato con
 un account reale.
 
-_Ultima revisione: 2026-07-29._
+_Ultima revisione: 2026-12-17._

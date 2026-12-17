@@ -41,13 +41,21 @@ Feature attive:
 
 ### Avvio Web
 
-1. Skeleton HTML durante il caricamento del motore.
+1. `web/index.html` imposta la scala mobile prima del primo disegno. Include
+   il bootstrap generato da Flutter e anticipa gli indici degli asset e dei font.
+   Il loader HTML resta visibile fino a `flutter-first-frame`.
 2. `runApp` immediato con skeleton Flutter.
 3. Firebase, locale, preferenze e font bundled vengono inizializzati.
 4. Firestore abilita cache persistente multi-tab.
 5. Il gate profilo distingue cache e server.
 
-Vedi [ADR-0014](../decisioni/0014-bootstrap-web-cache-first.md).
+Su Firebase Hosting la pagina iniziale, il bootstrap, il programma JavaScript
+e la versione richiedono la riconvalida della cache. Gli altri asset mantengono
+la politica di cache esistente. Il controllo prima del deploy riguarda il solo
+target `main`.
+
+Vedi [ADR-0014](../decisioni/0014-bootstrap-web-cache-first.md) e
+[Release Web](../processi/web-release.md).
 
 ### Turno
 

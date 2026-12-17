@@ -107,7 +107,7 @@ Le scelte implementative non ovvie sono nelle [ADR](../decisioni/README.md).
 | RNF-01 | Un’unica codebase Flutter per Web, Android, iOS, macOS, Windows e Linux. |
 | RNF-02 | UI e dominio in italiano; localizzazione framework IT/EN disponibile, copy applicativo oggi prevalentemente italiano. |
 | RNF-03 | Errori, loading e stato vuoto devono essere rappresentati separatamente. |
-| RNF-04 | Il primo frame Flutter sostituisce lo skeleton HTML con la stessa geometria mobile o desktop, senza schermate vuote. |
+| RNF-04 | Il primo frame Flutter sostituisce lo skeleton HTML con la stessa geometria mobile o desktop, senza schermate vuote. Il bootstrap è incluso nella pagina iniziale. |
 | RNF-05 | Cache Firestore persistente multi-tab sul Web con fallback in memoria. |
 | RNF-06 | Drift cache per timesheet e catalogo PCM; su errore di inizializzazione il client degrada senza bloccare l’app. |
 | RNF-07 | Dati sensibili owner-only; credenziali e token mai nel repository. |

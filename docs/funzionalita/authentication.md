@@ -27,6 +27,8 @@ RF-01, RF-02, RF-03, RF-04 — vedi
 
 - Il contenitore principale e' vincolato a `maxWidth: 420` sugli schermi
   grandi, quindi non si estende da lato a lato del viewport.
+- Il logo da 80 px riusa l’icona Chigio da 192 px inclusa nell’app. Lo sfondo
+  è quello globale, continuo anche sotto il modulo di accesso.
 - Il bottone Google usa sfondo bianco, logo `google_g_logo.png` e font
   Roboto, in linea con il branding Google.
 - Il motto visualizzato sotto il logo e' `AppStrings.chigioMotto`:
@@ -41,7 +43,9 @@ RF-01, RF-02, RF-03, RF-04 — vedi
 Su Web il primo paint non dipende dal download e dall'avvio di Flutter:
 
 1. `web/index.html` imposta subito la larghezza del dispositivo e mostra lo
-   scheletro della Home nel tema di sistema.
+   scheletro della Home nel tema di sistema. La pagina include direttamente
+   il bootstrap e anticipa i due indici degli asset. La favicon usa il PNG
+   compatto o l’ICO.
 2. `web/flutter_bootstrap.js` rimuove il contenuto HTML al primo frame Flutter.
    Bootstrap e Dashboard usano entrambi `HomeLoadingSkeleton`.
 3. I font dell’interfaccia, le preferenze e il locale si caricano in parallelo

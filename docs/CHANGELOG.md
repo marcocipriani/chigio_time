@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-17 — Avvio Web su mobile
+
+- **fix(web)** — Il controllo prima del deploy individua anche lo skeleton
+  obsoleto nel JavaScript. La verifica live confronta i file serviti con la
+  build. Hosting riconvalida pagina iniziale, bootstrap, programma e versione.
+- **perf(web)** — Bootstrap incluso nell’HTML, indici dei font e degli asset
+  richiesti in anticipo e favicon compatta.
+- **perf(login)** — L’accesso usa il logo Chigio da 192 px e un solo sfondo.
+
 ## 2026-12-17 — Functions su Node 22
 
 - **chore(functions)** — Runtime da Node 20 a Node 22, anche in CI: Google non

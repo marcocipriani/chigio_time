@@ -117,6 +117,7 @@ flutter:
     - assets/data/
     - assets/fonts/
     - assets/images/
+    - web/icons/web-app-manifest-192x192.png
     - docs/ccnl/ccnl-pcm-2016-2018.md
     - docs/ccnl/ccnl-pcm-2019-2021.md
   #   - images/a_dot_ham.jpeg

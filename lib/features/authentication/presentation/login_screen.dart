@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../data/auth_repository.dart';
 import '../../profile/data/profile_repository.dart';
-import '../../../shared/widgets/app_background.dart';
 import '../../../app/theme/color_schemes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../shared/widgets/app_tappable.dart';
@@ -183,7 +182,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: AppBackground(
+      body: SizedBox.expand(
         child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
@@ -222,7 +221,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(22),
                               child: Image.asset(
-                                'assets/images/app_icon.png',
+                                'web/icons/web-app-manifest-192x192.png',
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) => Container(
                                   color: AppColors.blue600,
