@@ -4,7 +4,7 @@
 
 Chigio è la **tartaruga mascotte** di Chigio Time. Lenta per natura, ma precisa e affidabile come il cronometro che sorregge. Compare nell'app in due contesti:
 
-1. **Header globale** — avatar tondeggiante (42px), label breve e frase contestuale. Al tap sull'area Chigio cambia frase immediatamente.
+1. **Header globale** — avatar statico (44 × 44 px), label breve e frase contestuale. Al tap sull'area Chigio cambia frase immediatamente.
 2. **Schermata `/chigio`** — galleria interattiva degli avatar, accessibile da Profilo → Chigio.
 
 ---
@@ -13,7 +13,7 @@ Chigio è la **tartaruga mascotte** di Chigio Time. Lenta per natura, ma precisa
 
 | Path | Ruolo |
 |---|---|
-| `lib/shared/widgets/glass_header.dart` | Area Chigio in header: avatar animato, label, frase contestuale e tap per nuova frase |
+| `lib/shared/widgets/glass_header.dart` | Area Chigio in header: avatar statico, label, frase contestuale e tap per nuova frase |
 | `lib/core/services/chigio_phrase_engine.dart` | `ChigioContext`, selezione contestuale della frase, seed temporale, sostituzioni e priorità dei pool |
 | `lib/core/constants/chigio_quotes.dart` | Libreria dedicata delle quote, etichette brevi e alias asset |
 | `test/core/services/chigio_phrase_engine_test.dart` | Audit automatico su genere, ora, Dipartimento, sede, milestone turno e budget header |
@@ -118,7 +118,9 @@ final data = ChigioPhraseEngine.resolveContext(
 
 ## GlassHeader — area Chigio
 
-`_ChigioAvatar` — avatar 42×42px con **pulse animation** (scale 0.96↔1.04, 1.6s ease-in-out, `repeat(reverse: true)`).
+`_ChigioAvatar` mostra la posa contestuale in un riquadro di 44 × 44 px.
+La posa può cambiare con la frase. A riposo l’avatar resta fermo per evitare
+di ridisegnare continuamente l’intestazione.
 
 La parte sinistra dell'header è composta da:
 

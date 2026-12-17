@@ -12,6 +12,10 @@ Questa mappa descrive cosa può fare l'utente e dove approfondire ogni flusso.
 | Colleghi | stati, gruppi, preferiti e inviti caffè | [Social](./social.md) |
 | Stipendio | accrediti previsti, storico e stima personale | [Stipendio](./stipendio.md) |
 
+La barra si trova in basso su telefoni e finestre strette, in alto da 800 px.
+Al cambio di scheda si ritrova la posizione lasciata nella sezione.
+Le scorciatoie da tastiera usano le stesse destinazioni della barra.
+
 Profilo, notifiche e Chigio sono raggiungibili dalle azioni contestuali e dalle
 impostazioni.
 

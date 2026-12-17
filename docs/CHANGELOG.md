@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17 — Navigazione
+
+- **perf(ui)** — Il cambio scheda avviene al tocco o alla scorciatoia. Si
+  muove solo l’indicatore della barra. L’avatar delle intestazioni resta fermo.
+- **fix(ui)** — Barra inferiore fino a 799 px, superiore da 800 px. Le cinque
+  voci si adattano anche a 320 px e nell’intestazione il saluto ha uno spazio
+  separato dai controlli.
+
 ## 2026-12-17 — Caricamento della Home
 
 - **fix(ui)** — Il primo riquadro mantiene scala, posizione e dimensioni dal

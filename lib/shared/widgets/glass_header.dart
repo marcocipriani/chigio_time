@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/theme/color_schemes.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/services/chigio_phrase_engine.dart';
 import 'app_tappable.dart';
@@ -80,6 +81,83 @@ class _GlassHeaderState extends ConsumerState<GlassHeader> {
     );
 
     final photoUrl = firebaseUser?.photoURL;
+    final desktop =
+        MediaQuery.sizeOf(context).width >= AppConstants.desktopBreakpoint;
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _GlassCircleBtn(
+          isDark: isDark,
+          tooltip: AppStrings.notifications,
+          onTap: () => context.push('/notifications'),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Icon(
+                Icons.notifications_outlined,
+                size: 20,
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.6)
+                    : AppColors.neutral600,
+              ),
+              if (ref.watch(hasUnreadProvider))
+                Positioned(
+                  top: -1,
+                  right: -1,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: AppColors.red700,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF10102A) : Colors.white,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        AppTappable(
+          onTap: () => context.push('/profile'),
+          tooltip: AppStrings.navProfile,
+          borderRadius: BorderRadius.circular(22),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.2)
+                    : Colors.white.withValues(alpha: 0.8),
+                width: 2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0055A5).withValues(alpha: 0.3),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: photoUrl != null
+                  ? Image.network(
+                      photoUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          _fallbackAvatar(firstName, isDark),
+                    )
+                  : _fallbackAvatar(firstName, isDark),
+            ),
+          ),
+        ),
+      ],
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
@@ -148,86 +226,20 @@ class _GlassHeaderState extends ConsumerState<GlassHeader> {
             ),
           ),
 
-          const SizedBox(width: 12),
-
-          // ── Right: bell + user avatar ─────────────────────────────────
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _GlassCircleBtn(
-                isDark: isDark,
-                tooltip: AppStrings.notifications,
-                onTap: () => context.push('/notifications'),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Icon(
-                      Icons.notifications_outlined,
-                      size: 20,
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.6)
-                          : AppColors.neutral600,
-                    ),
-                    if (ref.watch(hasUnreadProvider))
-                      Positioned(
-                        top: -1,
-                        right: -1,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: AppColors.red700,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isDark
-                                  ? const Color(0xFF10102A)
-                                  : Colors.white,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+          if (desktop) ...[
+            // La barra centrale occupa fino a 339 px, più spazio ai lati.
+            const SizedBox(width: 360),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                heightFactor: 1,
+                child: actions,
               ),
-              const SizedBox(width: 8),
-              AppTappable(
-                onTap: () => context.push('/profile'),
-                tooltip: AppStrings.navProfile,
-                borderRadius: BorderRadius.circular(22),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.2)
-                          : Colors.white.withValues(alpha: 0.8),
-                      width: 2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF0055A5).withValues(alpha: 0.3),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: ClipOval(
-                    child: photoUrl != null
-                        ? Image.network(
-                            photoUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
-                                _fallbackAvatar(firstName, isDark),
-                          )
-                        : _fallbackAvatar(firstName, isDark),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ] else ...[
+            const SizedBox(width: 12),
+            actions,
+          ],
         ],
       ),
     );
@@ -295,67 +307,32 @@ class _GlassHeaderState extends ConsumerState<GlassHeader> {
   }
 }
 
-// ── Chigio decorative avatar (non-interactive, pulse animation) ───────────────
-
-class _ChigioAvatar extends StatefulWidget {
+class _ChigioAvatar extends StatelessWidget {
   final ChigioData data;
   final bool isDark;
 
   const _ChigioAvatar({required this.data, required this.isDark});
 
   @override
-  State<_ChigioAvatar> createState() => _ChigioAvatarState();
-}
-
-class _ChigioAvatarState extends State<_ChigioAvatar>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _pulse;
-  late Animation<double> _scaleAnim;
-
-  @override
-  void initState() {
-    super.initState();
-    _pulse = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    )..repeat(reverse: true);
-    _scaleAnim = Tween<double>(
-      begin: 0.95,
-      end: 1.05,
-    ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    // Stesso stile dei widget Home (HomeWidgetHeader): riquadro arrotondato
-    // con accent tinta, Chigio contenuto. Leggermente più grande delle card.
-    return ScaleTransition(
-      scale: _scaleAnim,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: widget.isDark
-              ? Colors.white.withValues(alpha: 0.06)
-              : AppColors.blue600.withValues(alpha: 0.10),
-          border: Border.all(
-            color: widget.isDark
-                ? Colors.white.withValues(alpha: 0.12)
-                : AppColors.blue600.withValues(alpha: 0.18),
-          ),
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.06)
+            : AppColors.blue600.withValues(alpha: 0.10),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.12)
+              : AppColors.blue600.withValues(alpha: 0.18),
         ),
-        // ChigioMini decodifica gia' alla dimensione a cui disegna: qui la
-        // posa cambia di continuo ed e' presente su ogni schermata, quindi e'
-        // il posto dove la decodifica a piena risoluzione costava di piu'.
-        child: Center(child: ChigioMini(widget.data.image, size: 30)),
       ),
+      // ChigioMini decodifica gia' alla dimensione a cui disegna: qui la
+      // posa cambia di continuo ed e' presente su ogni schermata, quindi e'
+      // il posto dove la decodifica a piena risoluzione costava di piu'.
+      child: Center(child: ChigioMini(data.image, size: 30)),
     );
   }
 }

@@ -35,6 +35,37 @@ void main() {
       ); // Home(0) Cartellino(1) Progetti(2) Social(3) Stipendio(4)
     });
 
+    testWidgets('hidden tabs keep route indices with reduced motion', (
+      tester,
+    ) async {
+      int? tapped;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark(),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              disableAnimations: true,
+              textScaler: TextScaler.linear(2),
+            ),
+            child: Scaffold(
+              body: FloatingNav(
+                currentIndex: 3,
+                visibleIndices: const [0, 3, 4],
+                onTap: (i) => tapped = i,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Progetti'), findsNothing);
+      final slide = tester.widget<AnimatedSlide>(find.byType(AnimatedSlide));
+      expect(slide.duration, Duration.zero);
+      expect(slide.offset, const Offset(1, 0));
+      await tester.tap(find.text('Stipendio'));
+      expect(tapped, 4);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('can render the Web-mobile pill without BackdropFilter', (
       tester,
     ) async {
