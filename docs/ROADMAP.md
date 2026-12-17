@@ -23,21 +23,20 @@ Non esiste uno sprint successivo approvato.
 
 ### Import Zucchetti 2026 + totalizzatori (2026-12-17)
 
-Importare le timbrature 2026 e i totalizzatori del portale nell'account
-`marcocipriani.pcm@gmail.com` con `scripts/import_zucchetti.mjs`.
+Importare le presenze 2026 nell'account `marcocipriani.pcm@gmail.com`. Fa fede
+il cartellino Zucchetti, letto dal portale il 17/12/2026. **Nessuna scrittura
+eseguita.**
 
-- Dry-run online fatto: 85 giorni da creare, 113 uguali, 44 diversi che restano
-  come nell'app. **Nessuna scrittura eseguita**: `--apply` solo dopo ok
-  dell'utente.
-- Input e chiave service-account sono file locali in `~/Downloads`, fuori da
-  git. Non copiarli nel repository.
+- File da importare: `~/Downloads/chigio-import-2026.csv`, formato nativo
+  dell'app (ADR-0018), 243 giorni dall'1/1 al 16/12. Si carica da "Importa CSV"
+  nel Cartellino e sovrascrive le giornate già presenti.
+- Totalizzatori: `~/Downloads/portale-2026-12-17.json`, schema di
+  `users/{uid}/private/portale`.
+- **Non usare** `scripts/import_zucchetti.mjs --apply` per questo import: legge
+  un foglio compilato a mano, con entrate virtuali e causali sbagliate.
+- I file contengono dati HR personali: restano fuori dal repository.
 
-```bash
-SA_KEY=/path/key.json node scripts/import_zucchetti.mjs <email> <csv> <portale.json> --apply
-```
-
-Dopo l'import: rilanciare senza `--apply` (attesi 0 nuovi) e togliere questo
-blocco.
+A import fatto, togliere questo blocco.
 
 ## Decisioni di prodotto aperte
 
