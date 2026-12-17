@@ -49,10 +49,10 @@ Feature attive:
 4. Firestore abilita cache persistente multi-tab.
 5. Il gate profilo distingue cache e server.
 
-Su Firebase Hosting la pagina iniziale, il bootstrap, il programma JavaScript
-e la versione richiedono la riconvalida della cache. Gli altri asset mantengono
-la politica di cache esistente. Il controllo prima del deploy riguarda il solo
-target `main`.
+Su Firebase Hosting la pagina iniziale, il bootstrap e la versione richiedono
+la riconvalida della cache. Prima del deploy sul target `main` il percorso del
+programma nell’HTML include un hash di `main.dart.js`. Il browser può riusare
+il programma e lo richiede a un URL diverso quando cambiano i byte.
 
 Vedi [ADR-0014](../decisioni/0014-bootstrap-web-cache-first.md) e
 [Release Web](../processi/web-release.md).

@@ -6,6 +6,13 @@
   ancora la pagina senza viewport mobile e il vecchio skeleton Flutter.
   Su Chrome con profilo Pixel 7 da 412 px il browser riduceva la pagina al
   42% prima di avviare Flutter.
+- **perf(hosting)** — Per la stessa build +25 la pagina usa un URL legato
+  al contenuto di `main.dart.js`. Il browser può riusare il programma durante
+  la validità della cache e scaricarlo subito quando cambia.
+- **Verifica live** — Subito dopo la pubblicazione il primo confronto ha
+  rilevato un `index.html` diverso. I due controlli successivi sono passati.
+  Su Chrome con profilo Pixel 7 il riquadro è rimasto a 380 × 300 px anche
+  ricaricando la pagina con la cache della +24. Nessun rollback.
 
 ## 2026-12-17 — Avvio Web su mobile
 

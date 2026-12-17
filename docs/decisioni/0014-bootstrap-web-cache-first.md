@@ -45,3 +45,13 @@ Solo uno snapshot server incompleto o assente ha quell'autorità.
 
 La persistenza multi-tab usa `WebPersistentMultipleTabManager`. Le decisioni
 del router sono isolate in `resolveAppRedirect` e coperte da una truth table.
+
+### Aggiornamento Web del 17 dicembre 2026
+
+Su Hosting la riconvalida di `main.dart.js` con `no-cache` ha trasferito
+1,3 MB a ogni nuova richiesta da Chrome anche con lo stesso ETag.
+La pagina iniziale viene riconvalidata e include nell’URL del programma
+un prefisso SHA-256 calcolato prima della pubblicazione. Così un nuovo
+programma evita la cache della versione precedente e le riaperture
+riusano il file finché è valido. Il parametro distingue le copie nella
+cache del browser. Il server conserva solo la versione pubblicata.

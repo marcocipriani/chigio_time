@@ -53,7 +53,7 @@
     {
       "target": "main",
       "public": "build/web",
-      "predeploy": ["node scripts/check_web_release.mjs"],
+      "predeploy": ["node scripts/check_web_release.mjs --prepare"],
       "ignore": [
         "firebase.json",
         "**/.*",
@@ -70,7 +70,7 @@
       ],
       "headers": [
         {
-          "regex": "^/(index[.]html|flutter_bootstrap[.]js|main[.]dart[.]js|version[.]json)?$",
+          "regex": "^/(index[.]html|flutter_bootstrap[.]js|version[.]json)?$",
           "headers": [
             {
               "key": "Cache-Control",

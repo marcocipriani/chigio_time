@@ -66,12 +66,16 @@ void main() {
         '/',
         '/index.html',
         '/flutter_bootstrap.js',
-        '/main.dart.js',
         '/version.json',
       ]) {
         expect(pattern.hasMatch(path), isTrue, reason: path);
       }
       expect(pattern.hasMatch('/assets/fonts/Roboto.ttf'), isFalse);
+      expect(pattern.hasMatch('/main.dart.js'), isFalse);
+      expect(
+        main['predeploy'],
+        contains('node scripts/check_web_release.mjs --prepare'),
+      );
     },
   );
 
