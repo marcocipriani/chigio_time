@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Functions su Node 22
+
+- **chore(functions)** — Runtime da Node 20 a Node 22, anche in CI: Google non
+  accetta deploy su Node 20 dal 2026-10-30. Dipendenze e funzioni esportate
+  invariate. Richiede il deploy delle Functions.
+
 ## 2026-12-17 — Navigazione
 
 - **perf(ui)** — Il cambio scheda avviene al tocco o alla scorciatoia. Si

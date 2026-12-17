@@ -26,7 +26,6 @@ Non esiste uno sprint successivo approvato.
 | Membership PCM | invito, allowlist o altra autorità server | un nuovo account può dichiararsi PCM |
 | Dati privati | trasformare `isPrivate` in ACL reale o mantenerlo convenzione UI | aspettative di privacy superiori alle rules |
 | Offline write | coda esplicita per scritture fallite | azioni locali possono richiedere retry manuale |
-| Runtime Functions | migrazione da Node 20 prima della dismissione | build/deploy backend bloccati |
 | Notifiche Apple | chiave APNs e smoke su build firmata | infrastruttura verde senza prova di ricezione |
 
 ## Backlog candidato
