@@ -1,6 +1,6 @@
 # Roadmap
 
-Stato al 2026-07-29. La versione Web pubblicata è `2026.7.22+22`.
+Stato al 2026-12-17. La versione Web pubblicata è `2026.12.17+24`.
 Questa pagina contiene soltanto lavoro futuro o rischi ancora aperti; lo
 storico delle consegne è nel [changelog](./CHANGELOG.md).
 
