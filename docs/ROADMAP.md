@@ -21,40 +21,23 @@ Non esiste uno sprint successivo approvato.
 
 ## Handoff in sospeso
 
-### Import Zucchetti 2026 + totalizzatori (2026-12-16)
+### Import Zucchetti 2026 + totalizzatori (2026-12-17)
 
-Richiesta utente: importare timbrature 2026 e totalizzatori portale per
-Marco Cipriani (`marcocipriani.pcm@gmail.com`, account dallo storico repo:
-riconfermare), sincronizzare, report incongruenze.
+Importare le timbrature 2026 e i totalizzatori del portale nell'account
+`marcocipriani.pcm@gmail.com` con `scripts/import_zucchetti.mjs`.
 
-Fatto:
+- Dry-run online fatto: 85 giorni da creare, 113 uguali, 44 diversi che restano
+  come nell'app. **Nessuna scrittura eseguita**: `--apply` solo dopo ok
+  dell'utente.
+- Input e chiave service-account sono file locali in `~/Downloads`, fuori da
+  git. Non copiarli nel repository.
 
-- `scripts/import_zucchetti.mjs` (commit `d0d94ff`, `06cd1dd`): dry-run di
-  default, `--apply` scrive, `--offline` solo controlli CSV. Scrive
-  `users/{uid}/timesheets/{dateId}` (merge, `sli/sbo` esistenti non toccati) e
-  `users/{uid}/private/portale` cancellando il legacy `portaleJson`.
-- Input locali, fuori da git (dati HR personali):
-  `~/Downloads/ZucchettiFattoBene - 2026.csv`,
-  `~/Downloads/portale-2026-12-16.json` (periodo assunto "Dicembre 2026").
-- Report offline consegnato: 242 giorni passati, extra calcolato =
-  maggior presenza Zucchetti su ogni giorno. Incongruenze: 4/3 buono 0 con
-  uscita oltre minimo BP; 29/4 uscita `18.12`; 16/10 giornata vuota; ferie CSV
-  40 vs portale 30+4 fest. soppresse; portale fruito 30 > spettanza 26 con
-  residuo AC 26; ferie dicembre CSV 2 vs portale 1; buoni/maggior presenza
-  dicembre sfasati di oggi (portale fermo al 15/12).
+```bash
+SA_KEY=/path/key.json node scripts/import_zucchetti.mjs <email> <csv> <portale.json> --apply
+```
 
-Manca:
-
-1. Chiave service-account (`SA_KEY`, progetto `chigio-time-pcm`): non trovata
-   su disco, l'utente deve fornirla. Non cercarla oltre senza permesso.
-2. Dry-run online → riportare all'utente la sezione "app≠Zucchetti" e
-   "presente in app ma non in Zucchetti", poi `--apply` solo dopo ok:
-   ```bash
-   SA_KEY=/path/key.json node scripts/import_zucchetti.mjs marcocipriani.pcm@gmail.com \
-     ~/Downloads/"ZucchettiFattoBene - 2026.csv" ~/Downloads/portale-2026-12-16.json
-   ```
-3. Se il report segnala `sli+sbo > nuovo extra`: `migrate_straordinario.mjs`.
-4. A import chiuso: spostare questo blocco nel changelog.
+Dopo l'import: rilanciare senza `--apply` (attesi 0 nuovi) e togliere questo
+blocco.
 
 ## Decisioni di prodotto aperte
 

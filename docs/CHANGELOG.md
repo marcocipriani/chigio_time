@@ -1121,14 +1121,15 @@ in scena, pause+SW+smart-exit nel widget, header assorbito, hero blu).
 
 - **chore(scripts)** — nuovo `scripts/import_zucchetti.mjs` (firebase-admin,
   dry-run di default, `--apply` scrive, `--offline` solo controlli CSV): importa
-  l'export Zucchetti (CSV `,`, date `D/M/YYYY`) in `users/{uid}/timesheets/{dateId}`
-  e `users/{uid}/private/portale` (come `savePortaleData`). Regole giornata = `endTurn` (pranzo forzato
-  regola 9h, `extra = net + bancaOreMins − 456`, BOE `post_exit`); giorni futuri
-  saltati; `sliMins`/`sboMins` dei doc esistenti non toccati. Report
-  incongruenze: CSV interno (uscita attesa, buono pasto vs minimo BP, orari
-  malformati, giornate vuote, feriali mancanti), CSV vs Firestore, CSV vs
-  portale (ferie, buoni, maggior presenza mese). La colonna Zucchetti
-  `correzioni` coincide col pranzo forzato dalla regola 9h.
+  l'export Zucchetti in `users/{uid}/timesheets/{dateId}` e i totalizzatori in
+  `users/{uid}/private/portale` (come `savePortaleData`).
+  - **Crea solo i giorni mancanti**: quelli già nell'app non vengono mai
+    sovrascritti, solo confrontati. Il CSV ingloba permessi orari e banca ore
+    nell'entrata e segna come "ferie" ogni assenza a giornata intera (sciopero,
+    concorsi, seggio), quindi la giornata nell'app è spesso più completa.
+  - I documenti creati hanno `segments` ed `extraConvention: 2` (ADR-0018); lo
+    smart working segue `saveRemoteWorkDay`. Giorni futuri saltati.
+  - Report incongruenze: CSV interno, CSV vs app, CSV vs portale.
 
 ## 2026-06-29 — Feedback aptico (vibrazioni) su alcuni tap
 
