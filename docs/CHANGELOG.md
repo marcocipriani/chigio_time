@@ -1117,19 +1117,17 @@ in scena, pause+SW+smart-exit nel widget, header assorbito, hero blu).
   background, app icon e sorgenti originali. Rigenerato `chigio-festeggia.png`
   per recuperare una versione celebrativa pulita dopo lo scontorno.
 
-## 2026-12-16 — Import Zucchetti 2026 + totalizzatori portale
+## 2026-12-17 — Dati 2026 riallineati al cartellino Zucchetti
 
-- **chore(scripts)** — nuovo `scripts/import_zucchetti.mjs` (firebase-admin,
-  dry-run di default, `--apply` scrive, `--offline` solo controlli CSV): importa
-  l'export Zucchetti in `users/{uid}/timesheets/{dateId}` e i totalizzatori in
-  `users/{uid}/private/portale` (come `savePortaleData`).
-  - **Crea solo i giorni mancanti**: quelli già nell'app non vengono mai
-    sovrascritti, solo confrontati. Il CSV ingloba permessi orari e banca ore
-    nell'entrata e segna come "ferie" ogni assenza a giornata intera (sciopero,
-    concorsi, seggio), quindi la giornata nell'app è spesso più completa.
-  - I documenti creati hanno `segments` ed `extraConvention: 2` (ADR-0018); lo
-    smart working segue `saveRemoteWorkDay`. Giorni futuri saltati.
-  - Report incongruenze: CSV interno, CSV vs app, CSV vs portale.
+- **chore(dati)** — account `marcocipriani.pcm`: scritte 243 giornate (1/1–16/12)
+  e i totalizzatori in `private/portale`, dal cartellino letto sul portale. Le
+  giornate presenti sono state sostituite, con backup locale. Verifica in
+  rilettura: buoni pasto ed extra mensili coincidono con Zucchetti, salvo
+  febbraio (1 buono: l'assemblea non matura la soglia nell'app), ottobre
+  (+52 min: permesso oltre l'orario dovuto) e 1–4 min di uscite anticipate.
+- **chore(scripts)** — rimosso `scripts/import_zucchetti.mjs`: leggeva un foglio
+  compilato a mano, con entrate virtuali e causali errate. Per importare si usa
+  il CSV a segmenti dell'app (ADR-0018).
 
 ## 2026-06-29 — Feedback aptico (vibrazioni) su alcuni tap
 

@@ -19,25 +19,6 @@ Sono operative:
 
 Non esiste uno sprint successivo approvato.
 
-## Handoff in sospeso
-
-### Import Zucchetti 2026 + totalizzatori (2026-12-17)
-
-Importare le presenze 2026 nell'account `marcocipriani.pcm@gmail.com`. Fa fede
-il cartellino Zucchetti, letto dal portale il 17/12/2026. **Nessuna scrittura
-eseguita.**
-
-- File da importare: `~/Downloads/chigio-import-2026.csv`, formato nativo
-  dell'app (ADR-0018), 243 giorni dall'1/1 al 16/12. Si carica da "Importa CSV"
-  nel Cartellino e sovrascrive le giornate già presenti.
-- Totalizzatori: `~/Downloads/portale-2026-12-17.json`, schema di
-  `users/{uid}/private/portale`.
-- **Non usare** `scripts/import_zucchetti.mjs --apply` per questo import: legge
-  un foglio compilato a mano, con entrate virtuali e causali sbagliate.
-- I file contengono dati HR personali: restano fuori dal repository.
-
-A import fatto, togliere questo blocco.
-
 ## Decisioni di prodotto aperte
 
 | Tema | Decisione richiesta | Rischio se rinviata |
