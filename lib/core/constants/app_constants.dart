@@ -4,6 +4,8 @@
 // Single-file magic numbers stay local to keep context.
 
 abstract final class AppConstants {
+  static const desktopBreakpoint = 800.0;
+
   // ── Standard schedules (CCNL PCM) ────────────────────────────────────────
   /// Uniform: Ruolo 38h/week → 7h36/day
   static const stdDailyMinsRuolo = 456;

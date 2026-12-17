@@ -5,7 +5,9 @@ import 'package:chigio_time/core/constants/app_strings.dart';
 import 'package:chigio_time/core/logging/app_logger.dart';
 import 'package:chigio_time/core/services/fcm_service.dart';
 import 'package:chigio_time/core/services/notification_routing.dart';
+import 'package:chigio_time/features/dashboard/widgets/home_loading_skeleton.dart';
 import 'package:chigio_time/firebase_options.dart';
+import 'package:chigio_time/shared/widgets/app_background.dart';
 import 'package:chigio_time/shared/providers/global_providers.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
@@ -143,10 +145,7 @@ void registerBundledFontLicenses() {
   }
 }
 
-Future<AppBootstrapData> loadAppBootstrap() async {
-  final preferencesFuture = SharedPreferences.getInstance();
-  final localeFuture = initializeDateFormatting('it_IT', null);
-
+Future<void> _initializeFirebase() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await activateAppCheck();
   if (kIsWeb) {
@@ -165,8 +164,18 @@ Future<AppBootstrapData> loadAppBootstrap() async {
   if (supportsFcm(defaultTargetPlatform, isWeb: kIsWeb)) {
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   }
+}
 
-  await Future.wait<void>([localeFuture, loadBundledUiFonts()]);
+Future<AppBootstrapData> loadAppBootstrap() async {
+  final preferencesFuture = SharedPreferences.getInstance();
+  final localeFuture = initializeDateFormatting('it_IT', null);
+
+  await Future.wait<void>([
+    _initializeFirebase(),
+    localeFuture,
+    loadBundledUiFonts(),
+    preferencesFuture,
+  ]);
   final preferences = await preferencesFuture;
   unawaited(warmFallbackFonts());
   unawaited(warmColorEmojiFont());
@@ -219,117 +228,20 @@ class _ChigioBootstrapAppState extends State<ChigioBootstrapApp> {
         if (snapshot.hasData) return widget.readyBuilder(snapshot.data!);
         return MaterialApp(
           debugShowCheckedModeBanner: false,
+          darkTheme: ThemeData.dark(),
           home: snapshot.hasError
               ? _BootstrapError(error: snapshot.error!, onRetry: _retry)
-              : const _BootstrapHomeSkeleton(),
+              : const AppBackground(
+                  child: Scaffold(
+                    key: Key('bootstrap-home-skeleton'),
+                    backgroundColor: Colors.transparent,
+                    body: HomeLoadingSkeleton(),
+                  ),
+                ),
         );
       },
     );
   }
-}
-
-class _BootstrapHomeSkeleton extends StatelessWidget {
-  const _BootstrapHomeSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    final animationsDisabled = MediaQuery.disableAnimationsOf(context);
-    return Scaffold(
-      key: const Key('bootstrap-home-skeleton'),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFDCEFFF), Color(0xFFF4FAFF)],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 430),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0.58, end: 0.88),
-                duration: animationsDisabled
-                    ? Duration.zero
-                    : const Duration(milliseconds: 850),
-                curve: Curves.easeInOut,
-                builder: (context, opacity, child) => Opacity(
-                  opacity: animationsDisabled ? 0.72 : opacity,
-                  child: child,
-                ),
-                child: const Padding(
-                  padding: EdgeInsets.fromLTRB(20, 28, 20, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _SkeletonShape(
-                        key: Key('bootstrap-hero-shape'),
-                        height: 220,
-                        radius: 30,
-                      ),
-                      SizedBox(height: 24),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: _SkeletonShape(width: 176, height: 18),
-                      ),
-                      SizedBox(height: 16),
-                      SizedBox(
-                        child: _SkeletonShape(
-                          key: Key('bootstrap-card-shape'),
-                          height: 112,
-                          radius: 24,
-                        ),
-                      ),
-                      SizedBox(height: 16),
-                      SizedBox(
-                        child: _SkeletonShape(
-                          key: Key('bootstrap-card-shape'),
-                          height: 92,
-                          radius: 24,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SkeletonShape extends StatelessWidget {
-  final double? width;
-  final double height;
-  final double radius;
-
-  const _SkeletonShape({
-    super.key,
-    this.width,
-    required this.height,
-    this.radius = 12,
-  });
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: width,
-    height: height,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: const Color(0x1F135F9E)),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x12135F9E),
-          blurRadius: 22,
-          offset: Offset(0, 8),
-        ),
-      ],
-    ),
-  );
 }
 
 class _BootstrapError extends StatelessWidget {
@@ -340,7 +252,6 @@ class _BootstrapError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFEEF7FF),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -353,11 +264,7 @@ class _BootstrapError extends StatelessWidget {
                 Text(
                   AppStrings.errorGeneric(error),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFF123B5D),
-                    fontSize: 16,
-                    height: 1.45,
-                  ),
+                  style: const TextStyle(fontSize: 16, height: 1.45),
                 ),
                 const SizedBox(height: 12),
                 TextButton(

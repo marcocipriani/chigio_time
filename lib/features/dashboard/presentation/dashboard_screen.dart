@@ -4,9 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_strings.dart';
 import 'home_widget_visibility.dart';
 import 'timer_provider.dart';
-import 'home_mobile_scroll_view.dart';
+import 'home_scroll_view.dart';
 import 'totalizzatori_provider.dart';
-import 'personal_absence_consumption_provider.dart';
 import '../../../core/services/geofencing_service.dart';
 import '../../timesheet/data/timesheet_repository.dart';
 import '../../timesheet/domain/daily_timesheet.dart';
@@ -108,10 +107,6 @@ class DashboardScreen extends ConsumerWidget {
           const [],
     );
     final totData = ref.watch(totalizzatoriProvider);
-    final absenceConsumption = ref
-        .watch(personalAbsenceConsumptionProvider)
-        .asData
-        ?.value;
     final entries = monthlyAsync.value ?? const <DailyTimesheet>[];
 
     // ── Today's shift auto-detection ─────────────────────
@@ -151,7 +146,7 @@ class DashboardScreen extends ConsumerWidget {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (_, cs) {
-            final isDesktop = cs.maxWidth >= 800.0;
+            final isDesktop = cs.maxWidth >= AppConstants.desktopBreakpoint;
 
             final hero = TimbraturaHero(
               todayEntry: todayEntry,
@@ -206,7 +201,6 @@ class DashboardScreen extends ConsumerWidget {
                             id,
                             TotalizzatoriHistorySection(
                               data: totData,
-                              consumption: absenceConsumption,
                               onEdit: () => showPortaleEdit(
                                 context,
                                 ref,
@@ -275,18 +269,16 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                   );
 
-            final statsSection = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final alert in homeAlerts) ...[
-                  alert,
-                  const SizedBox(height: 11),
-                ],
-                for (final id in visibleWidgetIds) ...[
-                  buildHomeWidget(id),
-                  const SizedBox(height: 11),
-                ],
+            final widgets = HomeScrollView(
+              desktop: isDesktop,
+              leadingChildren: [
+                if (!isDesktop) ...[hero, ?gpsCard, ?noteSection],
+                ...homeAlerts,
               ],
+              widgetCount: visibleWidgetIds.length,
+              widgetBuilder: (_, index) =>
+                  buildHomeWidget(visibleWidgetIds[index]),
+              footer: homeFooter,
             );
 
             if (isDesktop) {
@@ -304,7 +296,7 @@ class DashboardScreen extends ConsumerWidget {
                         child: SingleChildScrollView(
                           // Top padding clears the desktop nav pill (top-center
                           // overlay) now that Home no longer mounts GlassHeader.
-                          padding: const EdgeInsets.fromLTRB(16, 64, 8, 8),
+                          padding: HomeScrollView.leftPadding,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -321,15 +313,7 @@ class DashboardScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(8, 64, 16, 8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [statsSection, homeFooter],
-                          ),
-                        ),
-                      ),
+                      Expanded(child: widgets),
                     ],
                   ),
                   // Campanella + avatar in alto a destra (in mobile vivono
@@ -352,13 +336,7 @@ class DashboardScreen extends ConsumerWidget {
                 ],
               );
             }
-            return HomeMobileScrollView(
-              leadingChildren: [hero, ?gpsCard, ?noteSection, ...homeAlerts],
-              widgetCount: visibleWidgetIds.length,
-              widgetBuilder: (_, index) =>
-                  buildHomeWidget(visibleWidgetIds[index]),
-              footer: homeFooter,
-            );
+            return widgets;
           },
         ),
       ),

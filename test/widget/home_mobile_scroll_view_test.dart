@@ -1,4 +1,4 @@
-import 'package:chigio_time/features/dashboard/presentation/home_mobile_scroll_view.dart';
+import 'package:chigio_time/features/dashboard/presentation/home_scroll_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,36 +12,34 @@ void main() {
     });
   }
 
-  testWidgets('does not build a secondary widget far outside the viewport', (
-    tester,
-  ) async {
-    await setPhone(tester);
-    final built = <int>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: HomeMobileScrollView(
-            leadingChildren: const [SizedBox(height: 300)],
-            widgetCount: 20,
-            widgetBuilder: (_, index) {
-              built.add(index);
-              return SizedBox(height: 260, child: Text('widget-$index'));
-            },
+  for (final desktop in [false, true]) {
+    testWidgets('defers offscreen widgets (desktop: $desktop)', (tester) async {
+      await setPhone(tester);
+      final built = <int>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HomeScrollView(
+              desktop: desktop,
+              leadingChildren: const [SizedBox(height: 300)],
+              widgetCount: 20,
+              widgetBuilder: (_, index) {
+                built.add(index);
+                return SizedBox(height: 260, child: Text('widget-$index'));
+              },
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(built, isNot(contains(19)));
-    expect(find.text('widget-19'), findsNothing);
+      expect(built, isNot(contains(19)));
+      expect(find.text('widget-19'), findsNothing);
 
-    await tester.drag(
-      find.byKey(const PageStorageKey<String>('dashboard-home-scroll')),
-      const Offset(0, -5000),
-    );
-    await tester.pumpAndSettle();
-    expect(built.length, greaterThan(3));
-  });
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -5000));
+      await tester.pumpAndSettle();
+      expect(built.length, greaterThan(3));
+    });
+  }
 
   testWidgets('restores scroll offset after the Home scrollable is remounted', (
     tester,
@@ -53,7 +51,7 @@ void main() {
       home: PageStorage(
         bucket: bucket,
         child: Scaffold(
-          body: HomeMobileScrollView(
+          body: HomeScrollView(
             leadingChildren: const [SizedBox(height: 300)],
             widgetCount: 12,
             widgetBuilder: (_, index) =>

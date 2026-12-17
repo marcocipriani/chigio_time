@@ -40,11 +40,13 @@ RF-01, RF-02, RF-03, RF-04 — vedi
 
 Su Web il primo paint non dipende dal download e dall'avvio di Flutter:
 
-1. `web/index.html` mostra una skeleton strutturale della Home;
-2. il primo `runApp()` sincrono la sostituisce con la skeleton Flutter;
-3. Firebase, cache Firestore persistente multi-tab, locale e preferenze vengono
-   inizializzati dietro la skeleton;
-4. al completamento viene montata l'app autenticata; un errore di bootstrap
+1. `web/index.html` imposta subito la larghezza del dispositivo e mostra lo
+   scheletro della Home nel tema di sistema.
+2. `web/flutter_bootstrap.js` rimuove il contenuto HTML al primo frame Flutter.
+   Bootstrap e Dashboard usano entrambi `HomeLoadingSkeleton`.
+3. I font dell’interfaccia, le preferenze e il locale si caricano in parallelo
+   con Firebase. App Check precede la configurazione della cache Firestore.
+4. Al completamento viene montata l'app autenticata; un errore di bootstrap
    mostra un messaggio leggibile e il comando `Riprova`.
 
 La skeleton mantiene la stessa geometria tra DOM e Flutter e rispetta la

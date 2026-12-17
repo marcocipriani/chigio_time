@@ -13,8 +13,6 @@ import '../core/services/fcm_service.dart';
 import '../core/services/notification_routing.dart';
 import '../core/constants/app_strings.dart';
 
-const double kDesktopBreakpoint = 800.0;
-
 class ChigioTimeApp extends ConsumerStatefulWidget {
   const ChigioTimeApp({super.key});
 

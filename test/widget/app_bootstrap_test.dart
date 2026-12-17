@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:chigio_time/app/bootstrap/app_bootstrap.dart';
+import 'package:chigio_time/features/dashboard/widgets/home_loading_skeleton.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,8 +33,7 @@ void main() {
     );
 
     expect(find.byKey(const Key('bootstrap-home-skeleton')), findsOneWidget);
-    expect(find.byKey(const Key('bootstrap-hero-shape')), findsOneWidget);
-    expect(find.byKey(const Key('bootstrap-card-shape')), findsWidgets);
+    expect(find.byType(HomeLoadingSkeleton), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('ready'), findsNothing);
   });

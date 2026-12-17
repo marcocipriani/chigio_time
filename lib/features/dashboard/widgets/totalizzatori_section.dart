@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../domain/totalizzatori.dart';
 import '../domain/custom_counter.dart';
 import '../presentation/custom_counters_provider.dart';
+import '../presentation/personal_absence_consumption_provider.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/home_widget_header.dart';
 import '../../../app/theme/color_schemes.dart';
@@ -647,13 +648,11 @@ class _DeltaChip extends StatelessWidget {
 
 class TotalizzatoriHistorySection extends ConsumerStatefulWidget {
   final Totalizzatori data;
-  final AbsenceConsumption? consumption;
   final VoidCallback? onEdit;
   final Future<void> Function(Map<String, dynamic>)? onChipEdit;
   const TotalizzatoriHistorySection({
     super.key,
     required this.data,
-    this.consumption,
     this.onEdit,
     this.onChipEdit,
   });
@@ -664,12 +663,19 @@ class TotalizzatoriHistorySection extends ConsumerStatefulWidget {
 }
 
 class _TotalizzatoriHistorySectionState
-    extends ConsumerState<TotalizzatoriHistorySection> {
+    extends ConsumerState<TotalizzatoriHistorySection>
+    with AutomaticKeepAliveClientMixin {
+  // Tornare alla card non deve rilanciare la lettura annuale.
+  @override
+  bool get wantKeepAlive => true;
+
   /// Mese passato mostrato, null = dati correnti.
   String? _month;
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    final consumption = ref.watch(personalAbsenceConsumptionProvider).value;
     final d = widget.data;
     final currentId = portaleMonthId({
       'periodo': d.periodo,
@@ -720,7 +726,7 @@ class _TotalizzatoriHistorySectionState
         portaleSnapshotDateId({'fetched_at': d.fetchedAt}) ?? todayId();
     return TotalizzatoriSection(
       data: d,
-      consumption: widget.consumption,
+      consumption: consumption,
       onEdit: widget.onEdit,
       onChipEdit: widget.onChipEdit,
       monthPicker: picker,
