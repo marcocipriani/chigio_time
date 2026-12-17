@@ -40,11 +40,33 @@ class AbsencePlafonds {
 
   static ({String type, int amount})? limitFor(String kind) => _limits[kind];
 
+  /// Giustificativi che il portale concede a ore ma senza un plafond annuo
+  /// contato dall'app. Lo sciopero resta fuori: e' a ore ma non copre.
+  static const _hourlyWithoutCap = {
+    AbsenceKind.law104,
+    AbsenceKind.breastfeeding,
+    AbsenceKind.prenatalVisit,
+    AbsenceKind.occupationalVisit,
+    AbsenceKind.unionLeave,
+    AbsenceKind.localOffice,
+    AbsenceKind.civilProtection,
+    AbsenceKind.compensatoryRest,
+    AbsenceKind.externalService,
+  };
+
   /// Causale ammessa su un segmento `leave`: il segmento e' una frazione di
-  /// giornata, quindi solo gli istituti col plafond in ore hanno senso.
-  /// Regola unica per l'editor dei segmenti e per l'import CSV.
+  /// giornata, quindi solo gli istituti fruibili a ore hanno senso.
+  /// Regola unica per timer, editor dei segmenti e import CSV.
   static bool isHourlyLeave(String? kind) =>
-      kind != null && _limits[kind]?.type == AbsenceLimit.hourly;
+      kind != null &&
+      (_limits[kind]?.type == AbsenceLimit.hourly ||
+          _hourlyWithoutCap.contains(kind));
+
+  /// Causali che maturano il buono pasto come il lavoro. L'assemblea e'
+  /// verificata sul portale (10/02/2026: 5:04 lavorate piu' assemblea, buono
+  /// riconosciuto); visita e banca ore no (04/03 e 23/07/2026).
+  static bool countsForMeal(String? kind) =>
+      kind == AbsenceKind.assembly || kind == AbsenceKind.externalService;
 
   /// Causale ammessa su un segmento `leave` **letto da un CSV**: le stesse
   /// dell'editor, piu' la maschera `sensitive_leave` che l'export scrive al
@@ -90,6 +112,9 @@ class AbsenceConsumption {
   final int specialistVisitWithDocs;
   final List<SicknessPeriod> sicknessPeriods;
 
+  /// Giornate di ferie fruite, festivita' soppresse escluse.
+  final int ferieDays;
+
   const AbsenceConsumption({
     required this.year,
     required this.mins,
@@ -97,6 +122,7 @@ class AbsenceConsumption {
     required this.specialistVisitCount,
     required this.specialistVisitWithDocs,
     required this.sicknessPeriods,
+    this.ferieDays = 0,
   });
 
   int minsFor(String kind) => mins[kind] ?? 0;
@@ -216,8 +242,10 @@ AbsenceConsumption computeAbsenceConsumption({
   var specialistCount = 0;
   var specialistDocs = 0;
   final sicknessDates = <String>[];
+  var ferieDays = 0;
 
   for (final e in entries) {
+    if (e.isFerie) ferieDays++;
     for (final q in _quotasOf(e)) {
       mins[q.kind] = (mins[q.kind] ?? 0) + q.mins;
       days[q.kind] = (days[q.kind] ?? 0) + q.days;
@@ -237,5 +265,6 @@ AbsenceConsumption computeAbsenceConsumption({
     specialistVisitCount: specialistCount,
     specialistVisitWithDocs: specialistDocs,
     sicknessPeriods: AbsenceConsumption.groupSicknessPeriods(sicknessDates),
+    ferieDays: ferieDays,
   );
 }

@@ -38,36 +38,35 @@ ManualDayResult buildManualDayEntry({
   bool sensitive = false,
   bool hasDocumentation = false,
   String personalNote = '',
+  String? requestStatus,
 }) {
   if (workType == WorkType.remote) {
     // Smart working: orario dichiarato, non un timbro reale — nessuna pausa
     // pranzo si applica e la giornata non ha segmenti.
-    final from = DateTime(start.year, start.month, start.day, 9, 0);
     return (
-      entry: DailyTimesheet(
-        dateId: dateId,
-        startTime: from,
-        endTime: from.add(Duration(minutes: stdMins)),
-        standardPauseMins: 0,
-        lunchPauseMins: 0,
-        netWorkedMins: stdMins,
-        extraMins: 0,
-        workType: WorkType.remote,
-      ),
+      entry: DailyTimesheet.remoteDay(
+        start,
+        stdMins: stdMins,
+      ).copyWith(requestStatus: requestStatus),
       error: null,
     );
   }
 
   final isPresence = workType == WorkType.presence;
   final isLeaveDetail = workType == WorkType.leave && absenceKind != null;
+  // La festivita' soppressa e' una giornata di tipo ferie con quota propria.
+  final isSuppressed =
+      workType == WorkType.holiday &&
+      absenceKind == AbsenceKind.suppressedHoliday;
 
   // I segmenti sono quelli della giornata di destinazione, non di quella da
   // cui lo sheet e' stato aperto: portano date assolute, e quelli del giorno
   // di partenza non si trascinano su un altro giorno.
   final onThisDay = existingDays.where((d) => d.dateId == dateId);
-  final kept = onThisDay.isEmpty
+  final before = onThisDay.isEmpty ? null : onThisDay.first;
+  final kept = before == null
       ? const <DaySegment>[]
-      : onThisDay.first.segments.where((s) => s.type != DaySegment.work);
+      : before.segments.where((s) => s.type != DaySegment.work);
   final segments = isPresence
       ? [DaySegment(type: DaySegment.work, start: start, end: end), ...kept]
       : const <DaySegment>[];
@@ -90,14 +89,21 @@ ManualDayResult buildManualDayEntry({
     extraMins: 0,
     workType: workType,
     segments: segments,
-    absenceKind: isLeaveDetail ? absenceKind : null,
-    absenceUnit: isLeaveDetail ? absenceUnit : null,
+    requestStatus: isPresence ? null : requestStatus,
+    // Correggere un orario non tocca la ripartizione scelta a mano.
+    sliMins: isPresence ? before?.sliMins ?? 0 : 0,
+    sboMins: isPresence ? before?.sboMins ?? 0 : 0,
+    overtimeSplitSet: isPresence && (before?.overtimeSplitSet ?? false),
+    absenceKind: isLeaveDetail || isSuppressed ? absenceKind : null,
+    absenceUnit: isLeaveDetail
+        ? absenceUnit
+        : (isSuppressed ? AbsenceUnit.daily : null),
     absenceMins: isLeaveDetail && absenceUnit == AbsenceUnit.hourly
         ? absenceMins
         : 0,
-    absenceDays: isLeaveDetail && absenceUnit == AbsenceUnit.daily
-        ? absenceDays
-        : 0,
+    absenceDays: isSuppressed
+        ? 1
+        : (isLeaveDetail && absenceUnit == AbsenceUnit.daily ? absenceDays : 0),
     periodStart: isLeaveDetail && absenceUnit == AbsenceUnit.period
         ? periodStart?.toIso8601String().split('T').first
         : null,

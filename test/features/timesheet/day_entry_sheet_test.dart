@@ -172,4 +172,49 @@ void main() {
       isTrue,
     );
   });
+
+  testWidgets('ferie su piu\' giorni: una richiesta per giorno lavorativo, '
+      'senza toccare quelli gia\' registrati', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(900, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    // Venerdi' 5 → lunedi' 8 giugno 2099, col lunedi' gia' registrato.
+    final monday = DailyTimesheet.remoteDay(DateTime(2099, 6, 8), stdMins: 456);
+    final repository = _FakeTimesheetRepository([monday]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          timesheetRepositoryProvider.overrideWithValue(repository),
+          userProfileStreamProvider.overrideWith((ref) => Stream.value(null)),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () =>
+                    showDayEntrySheet(context, date: DateTime(2099, 6, 5)),
+                child: const Text('Apri'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Apri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining(AppStrings.wtHoliday));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.requestUntil));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('8'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.saveDay));
+    await tester.pumpAndSettle();
+
+    final saved = repository.savedEntries.single;
+    expect(saved.dateId, '2099-06-05');
+    expect((saved.isFerie, saved.isRequested), (true, true));
+    expect(find.text(AppStrings.rangeSkipped(1)), findsOneWidget);
+  });
 }

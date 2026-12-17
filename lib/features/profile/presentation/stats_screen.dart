@@ -3,6 +3,9 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/utils/date_utils.dart';
+import '../../timesheet/domain/monthly_balance.dart';
+import '../domain/cap_period.dart';
 import '../../../app/theme/color_schemes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../timesheet/data/timesheet_repository.dart';
@@ -52,16 +55,23 @@ class StatsScreen extends ConsumerWidget {
               )
               .asData
               ?.value ??
-          [];
-      return _MonthStats.from(entries, ym.year, ym.month, mealThreshold);
+          const <DailyTimesheet>[];
+      return _MonthStats.from(
+        entries.where((e) => !e.isPlanned(todayId())).toList(),
+        ym.year,
+        ym.month,
+        mealThreshold,
+        overtimeCapsFor(
+          ref.watch(capPeriodsStreamProvider).asData?.value ?? const [],
+          profileData,
+          year: ym.year,
+          month: ym.month,
+        ),
+      );
     }).toList();
 
     // Current month summary
     final cur = monthData.last;
-    // Art. 9 = maggior presenza: extra clampato al cap mensile (waterfall).
-    final art9Cap = (profileData?['monthlyArt9Hours'] as int? ?? 0) * 60;
-    final art9Mins = cur.totalOtMins.clamp(0, art9Cap);
-    final opMins = (cur.totalOtMins - art9Cap).clamp(0, 1 << 31);
 
     // ── OT by weekday (last 3 months) ────────────────────────────────────
     final otByWeekday = List.filled(5, 0); // Mon–Fri
@@ -246,13 +256,16 @@ class StatsScreen extends ConsumerWidget {
                     year: now.year,
                     month: now.month,
                     totalNetMins: cur.totalNetMins,
-                    totalOtMins: cur.totalOtMins,
+                    overtime: cur.overtime,
                     totalMeal: cur.mealCount,
-                    art9Mins: art9Mins,
-                    sliMins: 0,
-                    sboMins: 0,
-                    opMins: opMins,
-                    deficitMins: cur.deficitMins,
+                    transferCount: cur.entries.fold(
+                      0,
+                      (s, e) => s + e.transferCount,
+                    ),
+                    transferMins: cur.entries.fold(
+                      0,
+                      (s, e) => s + e.transferMins,
+                    ),
                     showMonthNav: false,
                   ),
 
@@ -782,9 +795,10 @@ class _MonthStats {
   final int month;
   final List<DailyTimesheet> entries;
   final int totalNetMins;
-  final int totalOtMins;
+  final MonthlyOvertime overtime;
+  int get totalOtMins => overtime.total;
   final int leaveMins;
-  final int deficitMins;
+  int get deficitMins => overtime.uncovered;
   final int mealCount;
   final int leaveDays;
   final int holidayDays;
@@ -794,9 +808,8 @@ class _MonthStats {
     required this.month,
     required this.entries,
     required this.totalNetMins,
-    required this.totalOtMins,
+    required this.overtime,
     required this.leaveMins,
-    required this.deficitMins,
     required this.mealCount,
     required this.leaveDays,
     required this.holidayDays,
@@ -826,21 +839,15 @@ class _MonthStats {
     int year,
     int month,
     int mealThreshold,
+    OvertimeCaps caps,
   ) => _MonthStats(
     year: year,
     month: month,
     entries: entries,
     totalNetMins: entries.fold(0, (s, e) => s + e.netWorkedMins),
-    totalOtMins: entries.fold(
-      0,
-      (s, e) => s + (e.extraMins > 0 ? e.extraMins : 0),
-    ),
+    overtime: monthlyOvertime(entries, caps: caps, todayId: todayId()),
     leaveMins: entries.fold(0, (s, e) => s + e.leavePauseMins),
-    deficitMins: entries.fold(
-      0,
-      (s, e) => s + (e.extraMins < 0 ? -e.extraMins : 0),
-    ),
-    mealCount: entries.where((e) => e.netWorkedMins >= mealThreshold).length,
+    mealCount: entries.where((e) => e.earnsMeal(mealThreshold)).length,
     leaveDays: entries.where((e) => e.isLeave).length,
     holidayDays: entries.where((e) => e.isHoliday).length,
   );

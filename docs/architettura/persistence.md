@@ -80,6 +80,7 @@ Sotto-collezione mai leggibile da altri utenti (rules). Documenti:
 | Doc | Contenuto | Scrittura | Lettura |
 |---|---|---|---|
 | `portale` | snapshot manuale totalizzatori portale PA (dati HR: matricola, ferie, straordinari) | `ProfileRepository.savePortaleData()` (batch: set + delete del legacy `portaleJson`) | `privatePortaleStreamProvider` → `portaleRawProvider` (fallback legacy per account non migrati) |
+| `portale_YYYY-MM` | fotografia mensile dei totalizzatori, stessi campi di `portale` | stesso batch di `savePortaleData()` | `portaleHistoryStreamProvider` |
 | `fcm` | `installations.{installationId}` con `token`, `platform`, `updatedAt`; `updatedAt` del doc. Fallback temporanei: `token` singolo nel doc e `users/{uid}.fcmToken` | `FcmService` registra/aggiorna l'installazione corrente e cancella il campo pubblico legacy; logout/cambio sessione rimuovono solo la voce corrente | `onNotificationCreated` deduplica i token, invia multicast e rimuove solo quelli definitivamente invalidi |
 
 ### `users/{uid}/timesheets/{dateId}`
@@ -246,7 +247,7 @@ onboarding. Gli errori preservano un profilo già utilizzabile.
 
 ### Drift/SQLite
 
-`AppDatabase` usa schema version **6** e due tabelle:
+`AppDatabase` usa schema version **7** e due tabelle:
 
 | Tabella | Chiave | Uso |
 |---|---|---|
@@ -257,7 +258,8 @@ onboarding. Gli errori preservano un profilo già utilizzabile.
 segmenti:
 `startTime`, `endTime`, pause, `netWorkedMins`, `extraMins`, `sliMins`,
 `sboMins`, `workType`, `note`, `bancaOreMins`, `boeSlot`, campi
-`absence*`, flag privacy e `segments` JSON.
+`absence*`, flag privacy, `segments` JSON e, dallo schema 7, `requestStatus` e
+`overtimeSplitSet`.
 
 **Limite attuale:** `personalNote` non è nella tabella Drift. Firestore resta
 la sorgente completa e canonica; il fallback offline non deve presentare la
@@ -385,5 +387,4 @@ firebase deploy --only firestore:rules,firestore:indexes,functions
 | Nessuna coda sync offline esplicita | Scritture fallite offline non vengono ritentate automaticamente | backlog persistence |
 | Timestamp misti (`Timestamp` server e ISO client) | Parsing e ordinamento richiedono attenzione | futura normalizzazione serializzazione |
 
-_Ultima revisione: 2026-07-29 — schema Drift 6, segmenti, cache Web e confini
-di sicurezza riallineati al codice._
+_Ultima revisione: 2026-12-17 — schema Drift 7 e storico dei totalizzatori._

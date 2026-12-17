@@ -1,3 +1,5 @@
+import '../../../core/utils/date_utils.dart';
+
 enum TotAlertLevel { info, amber, red }
 
 class TotAlert {
@@ -192,4 +194,43 @@ class Totalizzatori {
 
   bool get permessoBreveIsGreenBadge =>
       permessoBreveResiduo > permessoBreveGreenThresholdMins;
+}
+
+const _mesi = [
+  'gennaio',
+  'febbraio',
+  'marzo',
+  'aprile',
+  'maggio',
+  'giugno',
+  'luglio',
+  'agosto',
+  'settembre',
+  'ottobre',
+  'novembre',
+  'dicembre',
+];
+
+/// Data di aggiornamento dichiarata (`gg/mm/aaaa`) come `YYYY-MM-DD`, null se
+/// assente o illeggibile.
+String? portaleSnapshotDateId(Map<String, dynamic> data) {
+  final m = RegExp(
+    r'^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})',
+  ).firstMatch((data['fetched_at'] as String? ?? '').trim());
+  if (m == null) return null;
+  final day = int.parse(m[1]!), month = int.parse(m[2]!);
+  final date = DateTime(int.parse(m[3]!), month, day);
+  return date.month == month && date.day == day ? dateIdOf(date) : null;
+}
+
+/// Mese `YYYY-MM` a cui si riferiscono i totalizzatori: dal periodo scritto
+/// ("Dicembre 2026"), poi dalla data di aggiornamento, poi dal mese corrente.
+String portaleMonthId(Map<String, dynamic> data, {DateTime? now}) {
+  final m = RegExp(
+    r'([a-z]+)\s+(\d{4})',
+  ).firstMatch((data['periodo'] as String? ?? '').toLowerCase());
+  final month = m == null ? 0 : _mesi.indexOf(m[1]!) + 1;
+  if (month > 0) return '${m![2]}-${month.toString().padLeft(2, '0')}';
+  return (portaleSnapshotDateId(data) ?? dateIdOf(now ?? DateTime.now()))
+      .substring(0, 7);
 }

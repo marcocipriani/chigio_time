@@ -7,6 +7,10 @@ class DaySegment {
   static const lunch = 'lunch';
   static const pause = 'pause';
 
+  /// Spostamento fra sedi: tempo lavorato a tutti gli effetti, quindi non
+  /// entra nel calcolo. Esiste per le statistiche di giorno e mese.
+  static const transfer = 'spostamento';
+
   // worked:    conta come tempo lavorato
   // covers:    copre l'orario dovuto della giornata
   // insideSpan: se il segmento non ha orari, cade dentro lo span timbrato
@@ -17,6 +21,7 @@ class DaySegment {
         bancaOre: (worked: false, covers: true, insideSpan: false),
         lunch: (worked: false, covers: false, insideSpan: true),
         pause: (worked: false, covers: false, insideSpan: true),
+        transfer: (worked: true, covers: false, insideSpan: true),
       };
 
   static bool isWork(String type) => _behaviour[type]?.worked ?? false;
@@ -31,6 +36,7 @@ class DaySegment {
     bancaOre: 'Banca ore',
     lunch: 'Pausa pranzo',
     pause: 'Pausa',
+    transfer: 'Spostamento sede',
   };
 
   static String labelFor(String type) => typeLabels[type] ?? 'Segmento';
@@ -92,7 +98,7 @@ class DaySegment {
       }
     }
 
-    // lunch e pause cadono solo dentro lo span di lavoro, a differenza di
+    // lunch, pause e spostamenti cadono solo dentro lo span, a differenza di
     // leave e banca ore che possono cadere anche fuori. La guardia iniziale
     // garantisce almeno un work posizionato, quindi il controllo non si
     // disattiva mai da solo.
@@ -104,7 +110,7 @@ class DaySegment {
       if (s.end!.isAfter(spanEnd)) spanEnd = s.end!;
     }
     for (final s in positioned) {
-      if ((s.type == lunch || s.type == pause) &&
+      if ((s.type == lunch || s.type == pause || s.type == transfer) &&
           (s.start!.isBefore(spanStart) || s.end!.isAfter(spanEnd))) {
         // Il tipo resta nel messaggio: con piu' pause in giornata, sapere
         // quale e' fuori span e' meta' della diagnosi di un CSV rifiutato.

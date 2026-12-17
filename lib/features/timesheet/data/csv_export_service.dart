@@ -15,8 +15,8 @@ import '../../../core/logging/app_logger.dart';
 // Simple (re-importable, formato a segmenti — ADR-0018, stesse colonne lette
 // da CsvImportService.parse):
 //   data;segmento;da;a;minuti;causale;periodo_da;periodo_a;nota
-//   Una riga per segmento orario (work/leave/lunch/pause/banca_ore) o una
-//   riga sola per le giornate intere (ferie/smart_working/permesso/
+//   Una riga per segmento orario (work/leave/lunch/pause/banca_ore/
+//   spostamento), piu' sli/sbo per la ripartizione impostata, o una riga sola per le giornate intere (ferie/smart_working/permesso/
 //   permesso_gg). `periodo_da`/`periodo_a` solo sulle giornate con unita'
 //   `period`. La nota e' di giornata: vale la prima non vuota fra le
 //   righe del giorno.
@@ -202,6 +202,12 @@ class CsvExportService {
         );
         first = false;
       }
+      // Solo la ripartizione impostata: quella automatica si ricalcola. Anche
+      // a zero, altrimenti "tutto in Art. 9" tornerebbe automatica.
+      if (e.overtimeSplitSet) {
+        buf.writeln(_row(e.dateId, 'sli', mins: '${e.sliMins}'));
+        buf.writeln(_row(e.dateId, 'sbo', mins: '${e.sboMins}'));
+      }
     }
     return buf.toString();
   }
@@ -233,7 +239,7 @@ class CsvExportService {
         '${extraPos > 0 ? _fmtHHMM(extraPos) : ""}$_sep'
         '${e.sboMins}$_sep'
         '${e.sliMins}$_sep'
-        '${e.netWorkedMins >= mealThresholdMins ? 1 : 0}$_sep'
+        '${e.earnsMeal(mealThresholdMins) ? 1 : 0}$_sep'
         '${e.sensitive ? AbsenceKind.sensitiveLeave : (e.absenceKind ?? "")}$_sep'
         '${e.absenceMins > 0 ? e.absenceMins : ""}$_sep'
         '${e.absenceDays > 0 ? e.absenceDays : ""}$_sep'

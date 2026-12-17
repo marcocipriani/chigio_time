@@ -10,8 +10,9 @@ import '../../../core/utils/date_utils.dart';
 //   data;segmento;da;a;minuti;causale;periodo_da;periodo_a;nota
 //
 // Piu' righe per giornata. Segmenti orari: work, leave, lunch, pause,
-// banca_ore. Righe di giornata intera: ferie, smart_working, permesso,
-// permesso_gg. `minuti` porta la durata quando da/a mancano, in H:MM o in
+// banca_ore, spostamento. Righe di ripartizione della maggior presenza, con i
+// soli minuti: sli (liquidato), sbo (banca ore). Righe di giornata intera:
+// ferie, smart_working, permesso, permesso_gg. `minuti` porta la durata quando da/a mancano, in H:MM o in
 // minuti interi. `periodo_da`/`periodo_a` valgono solo sulle righe di
 // giornata intera con unita' `period` (assenza multi-giorno). La nota e' di
 // giornata: vale la prima non vuota.
@@ -67,7 +68,11 @@ class CsvImportService {
     DaySegment.lunch,
     DaySegment.pause,
     DaySegment.bancaOre,
+    DaySegment.transfer,
+    ..._split,
   };
+  // Non sono segmenti: dicono dove e' finita la maggior presenza del giorno.
+  static const _split = {'sli', 'sbo'};
   static const _fullDay = {'ferie', 'smart_working', 'permesso', 'permesso_gg'};
 
   static Future<CsvImportResult?> pickAndParse({
@@ -208,11 +213,20 @@ class CsvImportService {
         );
         return null;
       }
-      return _fullDayEntry(dateId, dayRow.first, note);
+      return _fullDayEntry(
+        dateId,
+        dayRow.first,
+        note,
+        standardDailyMins: standardDailyMins,
+      );
     }
 
     final segments = <DaySegment>[];
-    for (final r in rows) {
+    final splitRows = rows.where((r) => _split.contains(r.segment));
+    int splitMins(String type) => splitRows
+        .where((r) => r.segment == type)
+        .fold(0, (sum, r) => sum + r.mins);
+    for (final r in rows.where((r) => !_split.contains(r.segment))) {
       // Un segmento e' una frazione di giornata: ammette le stesse causali
       // dell'editor, quelle a plafond orario, piu' la maschera
       // `sensitive_leave` che l'export scrive sulle giornate riservate. Un
@@ -262,6 +276,9 @@ class CsvImportService {
       lunchPauseMins: 0,
       netWorkedMins: 0,
       extraMins: 0,
+      sliMins: splitMins('sli'),
+      sboMins: splitMins('sbo'),
+      overtimeSplitSet: splitRows.isNotEmpty,
       workType: WorkType.presence,
       note: note.isEmpty ? null : note,
       // La maschera sulla causale di un segmento dichiara la giornata
@@ -274,16 +291,25 @@ class CsvImportService {
     ).recomputedFromSegments(stdMins: standardDailyMins);
   }
 
-  static DailyTimesheet _fullDayEntry(String dateId, _Row row, String note) {
+  static DailyTimesheet _fullDayEntry(
+    String dateId,
+    _Row row,
+    String note, {
+    required int standardDailyMins,
+  }) {
+    if (row.segment == 'smart_working') {
+      return DailyTimesheet.remoteDay(
+        _dateOnly(dateId, 9, 0),
+        stdMins: standardDailyMins,
+        note: note.isEmpty ? null : note,
+      );
+    }
     final isHoliday = row.segment == 'ferie';
-    final isRemote = row.segment == 'smart_working';
     // Le due colonne del periodo, valorizzate, dichiarano l'unita': l'assenza
     // multi-giorno non ha ne' minuti ne' giornate, solo le due date.
-    final isPeriod = !isRemote && row.periodFrom != null;
+    final isPeriod = row.periodFrom != null;
     final daily = !isPeriod && (row.segment == 'permesso_gg' || isHoliday);
-    final workType = isRemote
-        ? WorkType.remote
-        : (isHoliday ? WorkType.holiday : WorkType.leave);
+    final workType = isHoliday ? WorkType.holiday : WorkType.leave;
 
     return DailyTimesheet(
       dateId: dateId,
@@ -296,16 +322,14 @@ class CsvImportService {
       workType: workType,
       note: note.isEmpty ? null : note,
       absenceKind: row.validKind,
-      absenceUnit: isRemote
-          ? null
-          : (isPeriod
-                ? AbsenceUnit.period
-                : (daily ? AbsenceUnit.daily : AbsenceUnit.hourly)),
+      absenceUnit: isPeriod
+          ? AbsenceUnit.period
+          : (daily ? AbsenceUnit.daily : AbsenceUnit.hourly),
       absenceMins: daily || isPeriod ? 0 : row.mins,
       absenceDays: daily ? 1 : 0,
       periodStart: isPeriod ? row.periodFrom : null,
       periodEnd: isPeriod ? row.periodTo : null,
-      quotaYear: isRemote ? null : int.tryParse(dateId.split('-').first),
+      quotaYear: int.tryParse(dateId.split('-').first),
       // Due flag che il formato non trasporta ma che la causale implica: la
       // stessa regola dell'editor manuale per il comporto, e la causale
       // mascherata che l'export scrive al posto di quella vera.

@@ -1,7 +1,7 @@
 # ADR-0007 — BOE: Banca Ore come Esonero intra-giornaliero
 
 **Data:** 2026-06-06  
-**Stato:** Accettato
+**Stato:** Accettato, emendato da [ADR-0020](./0020-maggior-presenza-come-il-portale.md) (ripartizione della maggior presenza)
 
 ## Contesto
 

@@ -270,7 +270,9 @@ class TimerState {
     int bancaOreMins = 0,
     String? boeSlot,
   }) {
-    final entry = DailyTimesheet(
+    // Nessuna ripartizione della maggior presenza: dipende dal resto del mese
+    // (`monthlyOvertime`), non da questa giornata.
+    return DailyTimesheet(
       dateId: dateIdOf(startTime!),
       startTime: startTime!,
       endTime: endTime,
@@ -286,10 +288,6 @@ class TimerState {
           DaySegment(type: DaySegment.bancaOre, mins: bancaOreMins),
       ],
     ).recomputedFromSegments(stdMins: standardWorkMins);
-
-    // Tutto lo straordinario positivo va di default in banca ore; l'utente
-    // lo puo' spostare dal cartellino.
-    return entry.copyWith(sboMins: entry.extraMins > 0 ? entry.extraMins : 0);
   }
 }
 

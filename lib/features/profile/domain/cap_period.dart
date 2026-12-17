@@ -1,3 +1,5 @@
+import '../../timesheet/domain/monthly_balance.dart' show OvertimeCaps;
+
 // An effective-dated snapshot of a user's inquadramento + caps.
 //
 // When the inquadramento (or any cap) changes, the current period is closed
@@ -111,4 +113,25 @@ CapPeriod? capsForMonth(List<CapPeriod> periods, String month) {
     if (best == null || p.fromMonth.compareTo(best.fromMonth) > 0) best = p;
   }
   return best;
+}
+
+/// Tetti di maggior presenza del mese, in minuti: dal periodo di inquadramento
+/// che lo copre, altrimenti dai campi piatti del profilo (ADR-0009).
+OvertimeCaps overtimeCapsFor(
+  List<CapPeriod> periods,
+  Map<String, dynamic>? profile, {
+  required int year,
+  required int month,
+}) {
+  final caps = capsForMonth(
+    periods,
+    '$year-${month.toString().padLeft(2, '0')}',
+  );
+  int mins(int? fromPeriod, String key) =>
+      (fromPeriod ?? (profile?[key] as num?)?.toInt() ?? 0) * 60;
+  return (
+    art9: mins(caps?.monthlyArt9Hours, 'monthlyArt9Hours'),
+    sli: mins(caps?.monthlySliHours, 'monthlySliHours'),
+    sbo: mins(caps?.monthlySboHours, 'monthlySboHours'),
+  );
 }

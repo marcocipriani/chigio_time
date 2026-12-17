@@ -18,6 +18,8 @@ PDF.
 | `lib/features/timesheet/domain/daily_timesheet.dart` | `DailyTimesheet`, ricalcolo e compatibilità |
 | `lib/features/timesheet/domain/day_segment.dart` | Intervalli di lavoro e permessi orari |
 | `lib/features/timesheet/domain/manual_day_entry.dart` | `buildManualDayEntry` — giornata dallo sheet manuale, pura e validata |
+| `lib/features/timesheet/domain/monthly_balance.dart` | Ripartizione mensile, ore mancanti, giorni lavorativi e richieste |
+| `lib/features/timesheet/presentation/overtime_split_sheet.dart` | Dialogo di ripartizione della maggior presenza |
 | `lib/features/timesheet/domain/absence_kind.dart` | Tassonomia assenze personali allineata ai docs CCNL |
 | `lib/features/timesheet/data/csv_export_service.dart` + `csv_import_service.dart` | CSV semplice a segmenti (ADR-0018, simmetrico import/export) + CSV dettagliato di analisi |
 | `lib/features/timesheet/data/pdf_export_service.dart` | PDF mensile standard + cartellino ufficiale PCM |
@@ -70,11 +72,10 @@ Flusso di modifica:
 
 1. Tap sulla riga → `showSegmentEditor` con il segmento; tap su "Aggiungi
    segmento" → lo stesso sheet senza segmento iniziale. Lo sheet ha selettore
-   del tipo fra i cinque, i due TimePicker da/a, un campo durata usato solo
+   del tipo fra i sei, i due TimePicker da/a, un campo durata usato solo
    quando gli orari sono vuoti e — solo per `leave` — il selettore di causale
-   raggruppato, limitato alle causali a plafond orario
-   (`AbsencePlafonds.limitFor(...) == AbsenceLimit.hourly`) più quella già
-   impostata sul segmento. Il selettore ore/giornata non c'è: la giornata
+   raggruppato, limitato alle causali fruibili a ore
+   (`AbsencePlafonds.isHourlyLeave`) più quella già impostata sul segmento. Il selettore ore/giornata non c'è: la giornata
    convenzionale è una proprietà della giornata, non di un segmento.
 2. La lista risultante passa per `DaySegment.validationError`, **la stessa
    regola che usa il parser di import**: niente sovrapposizioni fra segmenti
@@ -118,7 +119,9 @@ Flusso di modifica:
 | 🔵 Blu | `workType == remote` |
 | 🟢 Verde | `workType == presence`, `extraMins == 0` |
 | 🟠 Arancione | `workType == presence`, `extraMins > 0` |
-| ⚫ Grigio | `workType == leave ∥ holiday` |
+| 🟣 Viola | `workType == leave` |
+| 🟡 Ambra | `workType == holiday` |
+| colore attenuato | giornata pianificata: futura o in attesa |
 
 ## Inserimento manuale (`_EntrySheet`)
 
@@ -133,7 +136,14 @@ Campi principali:
 5. **Unità assenza** — ore/giorni/periodo in base alla causale.
 6. **Privacy/documentazione** — switch "Assenza riservata" e "Documentazione
    presente", nota privata.
-7. Pulsante "Salva giornata".
+7. **Festività soppressa** — switch sulle Ferie: giornata con quota propria,
+   che non scala il monte ferie.
+8. **Fino al** — solo creando ferie, smart working o permessi a giornate:
+   salva una giornata per ogni giorno lavorativo. Le date già registrate non
+   vengono toccate e una SnackBar dice quante sono.
+9. **Stato richiesta** — In attesa / Approvata, sulle date future o su una
+   richiesta ancora in attesa. Una richiesta respinta si elimina.
+10. Pulsante "Salva giornata".
 
 Per le giornate miste il form gestisce una sequenza di segmenti lavoro o
 permesso. Gli estremi, i minuti lavorati e il deficit sono ricalcolati dal
@@ -177,6 +187,16 @@ La voce **Art.9** mostra le ore di maggior presenza: straordinario del mese
 clampato al cap `monthlyArt9Hours` (waterfall come la Dashboard), **non** le
 pause permesso (`leavePauseMins`, che sono Art. 35).
 
+La ripartizione Art. 9 / SLI / SBO / OP e il totale vengono da
+`monthlyOvertime`, la stessa funzione di Home, statistiche e profilo: le uscite
+anticipate scalano il totale e le giornate pianificate restano fuori. Sotto
+compare il numero di **spostamenti sede** del mese con la durata totale.
+
+Nel dettaglio di una giornata con maggior presenza una riga mostra la
+ripartizione di quel giorno. Il tap apre `showOvertimeSplitDialog`: si spostano
+minuti fra Art. 9, liquidata e banca ore, oppure si torna ad "Automatica". Vedi
+[ADR-0020](../decisioni/0020-maggior-presenza-come-il-portale.md).
+
 ## Navigazione mensile
 
 `_prevMonth` / `_nextMonth` aggiornano `_year` + `_month` + reset `_selectedDay`. La navigazione settimana (`_prevWeek` / `_nextWeek`) aggiorna anche `_year` e `_month` se la settimana attraversa un confine mensile.
@@ -197,7 +217,9 @@ Import ed export usano lo stesso formato semicolon-separated, colonne:
 compongono una giornata:
 
 - **Segmenti orari** (`da`/`a` valorizzati, o `minuti` quando la posizione è
-  ignota): `work`, `leave`, `lunch`, `pause`, `banca_ore`.
+  ignota): `work`, `leave`, `lunch`, `pause`, `banca_ore`, `spostamento`.
+- **Ripartizione** (solo `minuti`): `sli` e `sbo`, presenti quando è stata
+  impostata; il resto della maggior presenza è Art. 9.
 - **Righe di giornata intera** (`da`/`a`/`minuti` vuoti): `ferie`,
   `smart_working`, `permesso`, `permesso_gg` (il suffisso `_gg` distingue la
   giornata convenzionale dalla fruizione a ore).
@@ -211,8 +233,11 @@ sopravvive al round-trip** (limite dichiarato in
 Il parser richiede esattamente nove colonne. Il vecchio formato a sette viene
 rifiutato: non può rappresentare un periodo e non è più un percorso supportato.
 
+`smart_working` importa l'orario dovuto del profilo. `requestStatus` non fa
+parte del formato: una richiesta esportata torna come giornata normale.
+
 `causale` è opzionale e validata contro `AbsenceKind`. Su un segmento `leave`
-sono ammesse le causali a plafond orario più la maschera `sensitive_leave`
+sono ammesse le causali fruibili a ore più la maschera `sensitive_leave`
 (`AbsencePlafonds.isImportableLeaveKind`; l'editor si ferma alle prime, la
 maschera la scrive solo l'export): un `leave;strike` coprirebbe l'orario
 dovuto, l'opposto della griglia dell'ADR, quindi la giornata viene scartata
@@ -265,5 +290,4 @@ riservate. `quotaYear` viene convertito fra `double?` Drift e `int?` dominio.
 - Stessa visualizzazione prevista in vista Settimana e dettaglio giornaliero.
 - Salvata via `TimesheetRepository.saveNote(dateId, note)` dalla Dashboard.
 
-_Ultima revisione: 2026-08-01 — formato CSV unico, cache assenze completa e
-annullamento eliminazione allineato alla data selezionata._
+_Ultima revisione: 2026-12-17 — regole del portale, richieste e spostamenti._

@@ -531,6 +531,22 @@ test('scheduler attende tutti, crea inbox idempotenti e propaga un errore', asyn
     netWorkedMins: 400,
     extraMins: 20,
   });
+  // L'assemblea conta per il buono pasto, la richiesta in attesa per nulla.
+  db.seed('users/good/timesheets/2026-07-14', {
+    netWorkedMins: 304,
+    extraMins: 0,
+    segments: [{
+      type: 'leave',
+      absenceKind: 'assembly',
+      start: '2026-07-14T09:00:00.000',
+      end: '2026-07-14T12:17:00.000',
+    }],
+  });
+  db.seed('users/good/timesheets/2026-07-15', {
+    netWorkedMins: 456,
+    extraMins: 0,
+    requestStatus: 'requested',
+  });
   db.seed('users/good/timesheets/2026-07-17', {
     netWorkedMins: 380,
     extraMins: -10,
@@ -556,7 +572,7 @@ test('scheduler attende tutti, crea inbox idempotenti e propaga un errore', asyn
   );
   assert.equal(
     db.data('users/good/notifications/weekly-2026-07-13').body,
-    'Lavorato: 13h00 · OT: 0h20 · Buoni: 2',
+    'Lavorato: 18h04 · OT: 0h10 · Buoni: 3',
   );
   assert.equal(
     db.data('users/good/notifications/payday-2026-07').route,

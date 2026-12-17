@@ -10,6 +10,9 @@ import 'personal_absence_consumption_provider.dart';
 import '../../../core/services/geofencing_service.dart';
 import '../../timesheet/data/timesheet_repository.dart';
 import '../../timesheet/domain/daily_timesheet.dart';
+import '../../timesheet/domain/monthly_balance.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/date_utils.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/domain/cap_period.dart';
 import '../../../shared/widgets/glass_card.dart';
@@ -128,35 +131,19 @@ class DashboardScreen extends ConsumerWidget {
     final isStarted = !isNotStarted;
 
     // ── Monthly OT alert ─────────────────────────────────
-    final totalMonthOtMins = entries.fold<int>(
-      0,
-      (s, e) => s + (e.extraMins > 0 ? e.extraMins : 0),
-    );
+    final totalMonthOtMins = monthlyOvertime(entries, todayId: todayId).total;
     final otAlertThresholdMins =
         (profileData?['monthlyOtAlertHours'] as int? ?? 0) * 60;
     final otAlertActive =
         otAlertThresholdMins > 0 && totalMonthOtMins >= otAlertThresholdMins;
 
     // Monthly deficit for SmartExit scenario 3
-    // Count Mon–Fri working days in the month up to (not including) today
-    int businessDaysBefore = 0;
-    for (var d = 1; d < now2.day; d++) {
-      final wd = DateTime(now2.year, now2.month, d).weekday;
-      if (wd < 6) businessDaysBefore++;
-    }
-    // Copertura, non solo lavorato: permessi ed esoneri coprono l'orario
-    // dovuto (ADR-0018), quindi contarne solo il netto gonfia il deficit del
-    // mese di tutti i permessi fruiti.
-    final netBeforeToday = entries
-        .where((e) => e.dateId != todayId)
-        .fold<int>(
-          0,
-          (s, e) => s + e.netWorkedMins + e.leavePauseMins + e.bancaOreMins,
-        );
-    final monthlyTargetBefore = businessDaysBefore * standardWorkMins;
-    final monthlyDeficitMins = (monthlyTargetBefore - netBeforeToday).clamp(
-      0,
-      99999,
+    final monthlyDeficitMins = monthlyDeficitBefore(
+      entries,
+      today: now2,
+      stdMinsFor: (day) => profileData == null
+          ? standardWorkMins
+          : AppConstants.stdMinsForDate(profileData, day),
     );
 
     return Scaffold(
@@ -217,7 +204,7 @@ class DashboardScreen extends ConsumerWidget {
                         children: [
                           featured(
                             id,
-                            TotalizzatoriSection(
+                            TotalizzatoriHistorySection(
                               data: totData,
                               consumption: absenceConsumption,
                               onEdit: () => showPortaleEdit(
@@ -704,41 +691,25 @@ class _MaggiorPresenzaCardState extends ConsumerState<_MaggiorPresenzaCard> {
     // covers the month (pre-migration users).
     final periods =
         ref.watch(capPeriodsStreamProvider).asData?.value ?? const [];
-    final monthKey = '$_year-${_month.toString().padLeft(2, '0')}';
-    final caps = capsForMonth(periods, monthKey);
-    final art9CapMins =
-        (caps?.monthlyArt9Hours ??
-            (profileData?['monthlyArt9Hours'] as int? ?? 0)) *
-        60;
-    final sliCapMins =
-        (caps?.monthlySliHours ??
-            (profileData?['monthlySliHours'] as int? ?? 0)) *
-        60;
-    final sboCapMins =
-        (caps?.monthlySboHours ??
-            (profileData?['monthlySboHours'] as int? ?? 0)) *
-        60;
+    final caps = overtimeCapsFor(
+      periods,
+      profileData,
+      year: _year,
+      month: _month,
+    );
+    final (art9: art9CapMins, sli: sliCapMins, sbo: sboCapMins) = caps;
 
     final entries =
         ref
             .watch(monthlyTimesheetsProvider((year: _year, month: _month)))
             .asData
             ?.value ??
-        [];
+        const <DailyTimesheet>[];
 
-    final totalOtMins = entries.fold<int>(
-      0,
-      (s, e) => s + (e.extraMins > 0 ? e.extraMins : 0),
-    );
-
-    final art9Alloc = totalOtMins.clamp(0, art9CapMins);
-    final sliAlloc = (totalOtMins - art9CapMins).clamp(0, sliCapMins);
-    final sboAlloc = (totalOtMins - art9CapMins - sliCapMins).clamp(
-      0,
-      sboCapMins,
-    );
-    final opeAlloc = (totalOtMins - art9CapMins - sliCapMins - sboCapMins)
-        .clamp(0, 99999);
+    final overtime = monthlyOvertime(entries, caps: caps, todayId: todayId());
+    final totalOtMins = overtime.total;
+    final (art9: art9Alloc, sli: sliAlloc, sbo: sboAlloc, ope: opeAlloc) =
+        overtime.split;
     final totalCap = art9CapMins + sliCapMins + sboCapMins;
 
     if (totalOtMins == 0 && totalCap == 0) return const SizedBox.shrink();

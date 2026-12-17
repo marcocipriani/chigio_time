@@ -54,6 +54,7 @@ class _SegmentEditorSheetState extends State<_SegmentEditorSheet> {
     DaySegment.lunch,
     DaySegment.pause,
     DaySegment.bancaOre,
+    DaySegment.transfer,
   ];
 
   late String _type;

@@ -154,11 +154,7 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
   Future<String?> _pickLeaveKind() {
     final groups = <String, List<String>>{
       for (final g in AbsenceKind.groups.entries)
-        g.key: g.value
-            .where(
-              (k) => AbsencePlafonds.limitFor(k)?.type == AbsenceLimit.hourly,
-            )
-            .toList(),
+        g.key: g.value.where(AbsencePlafonds.isHourlyLeave).toList(),
     }..removeWhere((_, kinds) => kinds.isEmpty);
 
     return showModalBottomSheet<String>(

@@ -81,6 +81,9 @@
         {"title": "0016 · Segmenti", "path": "decisioni/0016-segmenti-giornalieri.md", "description": "Intervalli e permessi orari"},
         {"title": "0017 · Sync timer", "path": "decisioni/0017-sincronizzazione-timer-offline.md", "description": "Conflitti e crash recovery"},
         {"title": "0018 · Segmenti orari", "path": "decisioni/0018-permessi-orari-nella-giornata.md", "description": "Tipologie di segmento e calcolo"},
+        {"title": "0019 · App Check", "path": "decisioni/0019-app-check-e-perimetro-web.md", "description": "Perimetro web e incognito"},
+        {"title": "0020 · Maggior presenza", "path": "decisioni/0020-maggior-presenza-come-il-portale.md", "description": "Ripartizione, buoni pasto e uscite anticipate"},
+        {"title": "0021 · Richieste e storico", "path": "decisioni/0021-richieste-e-storico-totalizzatori.md", "description": "Richieste future e totalizzatori mensili"},
         {"title": "Template ADR", "path": "decisioni/0000-template.md", "description": "Struttura per nuove decisioni"}
       ]
     },

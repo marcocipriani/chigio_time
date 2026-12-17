@@ -218,6 +218,53 @@ final class PrivatePortaleStreamProvider
 String _$privatePortaleStreamHash() =>
     r'42cc4bc48d201220be1e644a95e15fed30cc5fc9';
 
+/// Storico dei totalizzatori, `YYYY-MM` → dati del portale di quel mese.
+
+@ProviderFor(portaleHistoryStream)
+final portaleHistoryStreamProvider = PortaleHistoryStreamProvider._();
+
+/// Storico dei totalizzatori, `YYYY-MM` → dati del portale di quel mese.
+
+final class PortaleHistoryStreamProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<String, Map<String, dynamic>>>,
+          Map<String, Map<String, dynamic>>,
+          Stream<Map<String, Map<String, dynamic>>>
+        >
+    with
+        $FutureModifier<Map<String, Map<String, dynamic>>>,
+        $StreamProvider<Map<String, Map<String, dynamic>>> {
+  /// Storico dei totalizzatori, `YYYY-MM` → dati del portale di quel mese.
+  PortaleHistoryStreamProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'portaleHistoryStreamProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$portaleHistoryStreamHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Map<String, Map<String, dynamic>>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Map<String, Map<String, dynamic>>> create(Ref ref) {
+    return portaleHistoryStream(ref);
+  }
+}
+
+String _$portaleHistoryStreamHash() =>
+    r'8c7ae9f7d5280091bff2c6caea05965ce82fee74';
+
 /// Dati portale correnti: nuova posizione privata, con fallback sul campo
 /// legacy `portaleJson` del doc utente per gli account non ancora migrati.
 /// La migrazione avviene al primo salvataggio (vedi [ProfileRepository.savePortaleData]).

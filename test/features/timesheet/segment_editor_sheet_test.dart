@@ -98,8 +98,9 @@ void main() {
       expect(find.text('Motivi personali/familiari'), findsOneWidget);
       expect(find.text('Visita specialistica'), findsOneWidget);
       expect(find.text('Assemblea sindacale'), findsOneWidget);
+      // Sul portale la Legge 104 si chiede anche a ore.
+      expect(find.text('Legge 104'), findsOneWidget);
       // Non orarie: fuori dal selettore.
-      expect(find.text('Legge 104'), findsNothing);
       expect(find.text('Lutto'), findsNothing);
       expect(find.text('Sciopero'), findsNothing);
     });

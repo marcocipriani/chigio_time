@@ -9,6 +9,9 @@ import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../core/utils/date_utils.dart';
+import '../../timesheet/domain/daily_timesheet.dart';
+import '../../timesheet/domain/monthly_balance.dart';
 import '../data/profile_repository.dart';
 import '../domain/monthly_sau.dart';
 import '../../../shared/widgets/glass_card.dart';
@@ -156,14 +159,19 @@ class ProfileScreen extends ConsumerWidget {
                             )
                             .asData
                             ?.value ??
-                        [];
-                    final otMins = entries
-                        .where((e) => e.extraMins > 0)
-                        .fold<int>(0, (acc, e) => acc + e.extraMins);
+                        const <DailyTimesheet>[];
+                    final today = todayId();
+                    final otMins = monthlyOvertime(
+                      entries,
+                      todayId: today,
+                    ).total;
                     final presenceDays = entries
                         .where(
                           (e) =>
-                              !e.isLeave && !e.isHoliday && e.netWorkedMins > 0,
+                              !e.isPlanned(today) &&
+                              !e.isLeave &&
+                              !e.isHoliday &&
+                              e.netWorkedMins > 0,
                         )
                         .length;
                     return (ym: ym, otMins: otMins, presenceDays: presenceDays);
@@ -2201,6 +2209,9 @@ class _PortaleEditSheetState extends State<_PortaleEditSheet> {
   String _dbl(String key) => (widget.current[key] as num? ?? 0).toString();
   String _int(String key) => (widget.current[key] as int? ?? 0).toString();
 
+  late final _ferieFruitoMese = TextEditingController(
+    text: _dbl('ferie_fruito_mese'),
+  );
   late final _ferieFruitoAnnuo = TextEditingController(
     text: _dbl('ferie_fruito_annuo'),
   );
@@ -2279,6 +2290,7 @@ class _PortaleEditSheetState extends State<_PortaleEditSheet> {
       _matricola,
       _periodo,
       _fetchedAt,
+      _ferieFruitoMese,
       _ferieFruitoAnnuo,
       _ferieSpettanza,
       _ferieResAc,
@@ -2313,11 +2325,14 @@ class _PortaleEditSheetState extends State<_PortaleEditSheet> {
     setState(() => _saving = true);
     try {
       await widget.onSave({
+        // I campi che lo sheet non mostra (ente) restano quelli salvati: il
+        // documento viene riscritto per intero.
+        ...widget.current,
         'dipendente': _dipendente.text.trim(),
         'matricola': _matricola.text.trim(),
         'periodo': _periodo.text.trim(),
         'fetched_at': _fetchedAt.text.trim(),
-        'ferie_fruito_mese': 0,
+        'ferie_fruito_mese': double.tryParse(_ferieFruitoMese.text) ?? 0,
         'ferie_fruito_annuo': double.tryParse(_ferieFruitoAnnuo.text) ?? 0,
         'ferie_spettanza': double.tryParse(_ferieSpettanza.text) ?? 0,
         'ferie_residuo_anno_corrente': double.tryParse(_ferieResAc.text) ?? 0,
@@ -2524,6 +2539,12 @@ class _PortaleEditSheetState extends State<_PortaleEditSheet> {
                   ),
 
                   _section(AppStrings.ferieGiorni, isDark: isDark),
+                  _field(
+                    AppStrings.ferieFruitoMese,
+                    _ferieFruitoMese,
+                    type: TextInputType.number,
+                    isDark: isDark,
+                  ),
                   _field(
                     AppStrings.fruitoAnnuo,
                     _ferieFruitoAnnuo,

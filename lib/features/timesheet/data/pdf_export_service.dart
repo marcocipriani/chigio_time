@@ -2,6 +2,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../../../core/utils/date_utils.dart';
+import '../domain/monthly_balance.dart';
 import '../domain/daily_timesheet.dart';
 import '../../../core/constants/app_strings.dart';
 
@@ -131,12 +133,9 @@ class PdfExportService {
     int mealThresholdMins,
   ) {
     final totalNet = entries.fold<int>(0, (s, e) => s + e.netWorkedMins);
-    final totalOT = entries.fold<int>(
-      0,
-      (s, e) => s + (e.extraMins > 0 ? e.extraMins : 0),
-    );
+    final totalOT = monthlyOvertime(entries, todayId: todayId()).total;
     final totalMeal = entries
-        .where((e) => e.netWorkedMins >= mealThresholdMins)
+        .where((e) => e.earnsMeal(mealThresholdMins))
         .length;
     final presence = entries
         .where((e) => !e.isLeave && !e.isHoliday && e.netWorkedMins > 0)
@@ -250,7 +249,7 @@ class PdfExportService {
           final dayName = AppStrings.weekdaysShort[date.weekday - 1];
           final isWeekend = date.weekday >= 6;
           final bg = isWeekend ? PdfColors.grey100 : PdfColors.white;
-          final hasMeal = e.netWorkedMins >= mealThresholdMins;
+          final hasMeal = e.earnsMeal(mealThresholdMins);
           final typeLabel = e.isRemote
               ? AppStrings.pdfTypeRemote
               : e.isLeave

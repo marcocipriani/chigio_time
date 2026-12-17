@@ -35,7 +35,11 @@ TimesheetEntry _row({
   bool sensitive = false,
   bool hasDocumentation = false,
   bool countsAsSicknessPeriod = false,
+  String? requestStatus,
+  bool overtimeSplitSet = false,
 }) => TimesheetEntry(
+  requestStatus: requestStatus,
+  overtimeSplitSet: overtimeSplitSet,
   uid: 'uid-1',
   dateId: dateId,
   startTime: startTime,

@@ -40,6 +40,7 @@ class DayTimeline extends StatelessWidget {
     DaySegment.bancaOre: AppColors.green600,
     DaySegment.lunch: AppColors.green500,
     DaySegment.pause: AppColors.amber600,
+    DaySegment.transfer: AppColors.blue400,
   };
 
   // Il tipo non e' comunicato dal solo colore: emoji + etichetta lo ripetono.
@@ -49,6 +50,7 @@ class DayTimeline extends StatelessWidget {
     DaySegment.bancaOre: '🏦',
     DaySegment.lunch: '🍽️',
     DaySegment.pause: '☕',
+    DaySegment.transfer: '🚗',
   };
 
   static String _hm(DateTime t) =>

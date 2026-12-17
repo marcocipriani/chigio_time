@@ -28,6 +28,19 @@ class AbsenceKind {
   static const strike = 'strike';
   static const workedHolidayComp = 'worked_holiday_comp';
   static const compensatoryRest = 'compensatory_rest';
+  // Giustificativi del portale HR-WorkFlow senza una causale in app (ADR-0020).
+  static const breastfeeding = 'breastfeeding';
+  static const compulsoryParentalLeave = 'compulsory_parental_leave';
+  static const disabledCareLeave = 'disabled_care_leave';
+  static const disabilityLeave = 'disability_leave';
+  static const thermalCare = 'thermal_care';
+  static const familySeriousIllness = 'family_serious_illness';
+  static const prenatalVisit = 'prenatal_visit';
+  static const occupationalVisit = 'occupational_visit';
+  static const unionLeave = 'union_leave';
+  static const localOffice = 'local_office';
+  static const civilProtection = 'civil_protection';
+  static const externalService = 'external_service';
 
   /// Etichette leggibili in italiano per l'UI (selettore causale, riepiloghi).
   static const Map<String, String> labels = {
@@ -41,8 +54,8 @@ class AbsenceKind {
     bereavement: 'Lutto',
     marriage: 'Matrimonio',
     law104: 'Legge 104',
-    bloodDonation: 'Donazione sangue',
-    civicDuty: 'Funzione pubblica/giudice popolare',
+    bloodDonation: 'Donazione sangue/midollo',
+    civicDuty: 'Seggio/funzione pubblica/giudice popolare',
     parentalLeave: 'Congedo parentale',
     childSickness: 'Malattia figlio/a',
     studyPermit: 'Diritto allo studio',
@@ -56,12 +69,37 @@ class AbsenceKind {
     strike: 'Sciopero',
     workedHolidayComp: 'Recupero festività lavorata',
     compensatoryRest: 'Recupero compensativo',
+    breastfeeding: 'Allattamento',
+    compulsoryParentalLeave: 'Astensione obbligatoria (madre/padre)',
+    disabledCareLeave: 'Congedo assistenza disabili (Art. 42 c. 5)',
+    disabilityLeave: 'Congedo per invalidità',
+    thermalCare: 'Cure termali',
+    familySeriousIllness: 'Grave infermità familiare (L. 53)',
+    prenatalVisit: 'Controlli prenatali',
+    occupationalVisit: 'Visita medica del lavoro',
+    unionLeave: 'Permesso sindacale / RLS',
+    localOffice: 'Amministratori enti locali',
+    civilProtection: 'Protezione civile',
+    externalService: 'Servizio esterno',
   };
 
   /// Raggruppamento per categoria, usato per organizzare il selettore in UI.
   static const Map<String, List<String>> groups = {
-    'Permessi orari': [shortLeave, personalFamilyHourly, specialistVisit],
-    'Malattia e salute': [sickness, seriousPathologyTherapy, workInjury],
+    'Permessi orari': [
+      shortLeave,
+      personalFamilyHourly,
+      specialistVisit,
+      prenatalVisit,
+      occupationalVisit,
+      externalService,
+    ],
+    'Malattia e salute': [
+      sickness,
+      seriousPathologyTherapy,
+      workInjury,
+      disabilityLeave,
+      thermalCare,
+    ],
     'Permessi giornalieri': [
       paidExamCompetition,
       bereavement,
@@ -69,15 +107,25 @@ class AbsenceKind {
       law104,
       bloodDonation,
       civicDuty,
+      localOffice,
+      civilProtection,
+      familySeriousIllness,
     ],
-    'Congedi e famiglia': [parentalLeave, childSickness, sensitiveLeave],
+    'Congedi e famiglia': [
+      parentalLeave,
+      compulsoryParentalLeave,
+      breastfeeding,
+      childSickness,
+      disabledCareLeave,
+      sensitiveLeave,
+    ],
     'Studio e formazione': [studyPermit, trainingLeave, trainingRecord],
     'Riposi e recuperi': [
       suppressedHoliday,
       workedHolidayComp,
       compensatoryRest,
     ],
-    'Diritti sindacali': [assembly, strike],
+    'Diritti sindacali': [assembly, unionLeave, strike],
     'Altro': [unpaidExpectation, militaryService],
   };
 

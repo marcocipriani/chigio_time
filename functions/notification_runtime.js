@@ -518,11 +518,12 @@ function createNotificationRuntime({
     let mealVouchers = 0;
     for (const timesheetDoc of snap.docs) {
       const timesheet = timesheetDoc.data();
-      const netWorkedMins = Number(timesheet.netWorkedMins) || 0;
-      workedMins += netWorkedMins;
-      overtimeMins += Math.max(0, Number(timesheet.extraMins) || 0);
-      if (netWorkedMins >= mealVoucherThresholdMins) mealVouchers++;
+      if (timesheet.requestStatus === 'requested') continue;
+      workedMins += Number(timesheet.netWorkedMins) || 0;
+      overtimeMins += Number(timesheet.extraMins) || 0;
+      if (mealMinutes(timesheet) >= mealVoucherThresholdMins) mealVouchers++;
     }
+    overtimeMins = Math.max(0, overtimeMins);
     return _createNotification(uid, `weekly-${startId}`, {
       type: 'weekly_recap',
       route: '/stats',
@@ -595,8 +596,11 @@ function createNotificationRuntime({
       .where('__name__', '>=', `${monthId}-01`)
       .where('__name__', '<=', `${monthId}-31`)
       .get();
+    // Le uscite anticipate scalano la maggior presenza del mese (ADR-0020).
     const overtimeMins = timesheets.docs.reduce((total, timesheetDoc) => {
-      return total + Math.max(0, Number(timesheetDoc.data().extraMins) || 0);
+      const timesheet = timesheetDoc.data();
+      if (timesheet.requestStatus === 'requested') return total;
+      return total + (Number(timesheet.extraMins) || 0);
     }, 0);
     if (overtimeMins < thresholdHours * 60) return null;
     await _createNotification(uid, `overtime-${monthId}`, {
@@ -652,6 +656,20 @@ function createNotificationRuntime({
     onNotificationCreated,
     onTimesheetWritten,
   };
+}
+
+// Stessa regola di DailyTimesheet.mealMins nell'app: il portale equipara al
+// lavoro assemblea e servizio esterno (ADR-0020).
+const MEAL_LEAVE_KINDS = new Set(['assembly', 'external_service']);
+
+function mealMinutes(timesheet) {
+  const segments = Array.isArray(timesheet.segments) ? timesheet.segments : [];
+  return segments
+    .filter((s) => s?.type === 'leave' && MEAL_LEAVE_KINDS.has(s.absenceKind))
+    .reduce((total, s) => {
+      const span = (Date.parse(s.end) - Date.parse(s.start)) / 60000;
+      return total + (span > 0 ? Math.round(span) : Number(s.mins) || 0);
+    }, Number(timesheet.netWorkedMins) || 0);
 }
 
 function _notificationPayload(data, targets) {

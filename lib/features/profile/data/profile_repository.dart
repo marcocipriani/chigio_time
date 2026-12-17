@@ -14,6 +14,7 @@ import '../../authentication/presentation/onboarding_provider.dart';
 import '../domain/monthly_sau.dart';
 import '../domain/cap_period.dart';
 import '../domain/profile_gate.dart';
+import '../../dashboard/domain/totalizzatori.dart' show portaleMonthId;
 import '../../../core/errors/failures.dart';
 
 part 'profile_repository.g.dart';
@@ -90,6 +91,14 @@ class ProfileRepository {
     if (user == null) throw const AuthenticationFailure();
     final batch = _firestore.batch();
     batch.set(_firestore.doc('users/${user.uid}/private/portale'), data);
+    // Fotografia del mese: si riscrive finche' il periodo e' lo stesso e
+    // resta quando si passa al successivo (ADR-0021).
+    batch.set(
+      _firestore.doc(
+        'users/${user.uid}/private/portale_${portaleMonthId(data)}',
+      ),
+      data,
+    );
     batch.set(_firestore.collection('users').doc(user.uid), {
       'portaleJson': FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
@@ -268,6 +277,10 @@ class ProfileRepository {
     if (portale != null && portale.isNotEmpty) {
       profile['portaleJson'] = portale;
     }
+    profile['portaleStorico'] = await _portaleHistoryQuery(
+      _firestore,
+      uid,
+    ).get().then((s) => {for (final d in s.docs) d.id: d.data()});
 
     final timesheets = await _firestore
         .collection('users')
@@ -514,6 +527,27 @@ Stream<Map<String, dynamic>?> privatePortaleStream(Ref ref) {
       .doc('users/${user.uid}/private/portale')
       .snapshots()
       .map((snap) => snap.data());
+}
+
+Query<Map<String, dynamic>> _portaleHistoryQuery(
+  FirebaseFirestore firestore,
+  String uid,
+) => firestore
+    .collection('users/$uid/private')
+    .orderBy(FieldPath.documentId)
+    .startAt(['portale_'])
+    .endAt(['portale_\uf8ff']);
+
+/// Storico dei totalizzatori, `YYYY-MM` → dati del portale di quel mese.
+@riverpod
+Stream<Map<String, Map<String, dynamic>>> portaleHistoryStream(Ref ref) {
+  final uid = ref.watch(currentUidProvider);
+  if (uid == null) return Stream.value(const {});
+  return _portaleHistoryQuery(FirebaseFirestore.instance, uid).snapshots().map(
+    (s) => {
+      for (final d in s.docs) d.id.substring('portale_'.length): d.data(),
+    },
+  );
 }
 
 /// Dati portale correnti: nuova posizione privata, con fallback sul campo

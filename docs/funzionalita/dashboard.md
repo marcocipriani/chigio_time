@@ -88,7 +88,7 @@ sequenceDiagram
 6. **Alert banner** (`TotAlertBanner`) — visibile solo se ci sono alert attivi dal portale.
 7. **Widget contatori glass** (`MonthlySummaryCard`) — stile glass S-19, voci personalizzabili (default: Art.9 / SLI / SBO / OP), sezione espandibile con Ore tot / Straord / Buoni + barre avanzamento.
 8. **Banca ore** (`BancaOreTile`) — totale fruibile con breakdown AC/AP, badge verde se disponibile.
-9. **Totalizzatori portale** (`TotalizzatoriSection`) — categorie PA dettagliate (vedi sotto).
+9. **Totalizzatori portale** (`TotalizzatoriHistorySection`) — categorie PA dettagliate (vedi sotto).
 10. **Percorsi PCM** (`PcmRoutePlannerCard`) — stima tempi tra sedi PCM e apertura Maps.
 
 ## Hero timbratura a 3 fasi (`TimbraturaHero`)
@@ -213,6 +213,23 @@ Campi chiave:
 | DEBITI | Ore non recuperate | red se > 0 |
 
 Il badge "Agg. DD/MM/YYYY" in alto a destra della sezione mostra `fetchedAt` (quando i dati sono stati scaricati dal portale).
+
+### Monte ferie e prossime richieste
+
+Sotto i chip FERIE, `FerieForecast` mostra una barra sul monte totale (fruite +
+residue): **Fruite**, **Approvate**, **In attesa**, **Disponibili**. Approvate e
+in attesa vengono dalle giornate registrate dopo l'aggiornamento del portale;
+le disponibili sono le residue meno entrambe. Il chip "Fruito annuo" riporta
+anche il conteggio dell'app. **Prossime richieste** elenca ogni richiesta con
+date, giorni e stato, unendo quelle consecutive: è un promemoria in Home, senza
+notifica push.
+
+### Storico mensile
+
+Le frecce sopra i chip scorrono i mesi salvati in `private/portale_YYYY-MM`
+(`portaleHistoryStreamProvider`). I mesi passati sono in sola lettura. Ogni
+salvataggio aggiorna il mese indicato dal periodo. Vedi
+[ADR-0021](../decisioni/0021-richieste-e-storico-totalizzatori.md).
 
 ### Confronto consumo personale (P1, CCNL PCM 2019-2021)
 
@@ -423,4 +440,4 @@ nudge per fase montata. Le sole ombre ridotte nel percorso di scroll sono hero
 (`24/6`), widget in evidenza (`24/7`) e nav orizzontale (`20/7`): Aurora,
 tap-scale, transizioni di fase e `GlassCard` restano invariati.
 
-_Ultima revisione: 2026-07-22 — Home mobile lazy ed effetti Web selettivi._
+_Ultima revisione: 2026-12-17 — storico totalizzatori e monte ferie._

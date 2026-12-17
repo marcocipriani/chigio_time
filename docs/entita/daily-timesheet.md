@@ -9,7 +9,7 @@ timbratura, dall'inserimento manuale, dallo smart working o dall'import CSV.
 - Segmento: `lib/features/timesheet/domain/day_segment.dart`
 - Firestore: `users/{uid}/timesheets/{dateId}`
 - ID: `YYYY-MM-DD`
-- Cache: Drift `timesheet_entries`, schema 6
+- Cache: Drift `timesheet_entries`, schema 7
 
 Firestore resta la sorgente completa. La cache replica i campi orari, assenze
 e `segments`; `personalNote` non è memorizzata in Drift.
@@ -21,15 +21,18 @@ e `segments`; `personalNote` non è memorizzata in Drift.
 | Intervallo | `startTime`, `endTime`, `segments` | estremi e sequenza della giornata |
 | Pause | `standardPauseMins`, `lunchPauseMins` | derivati dai segmenti `pause`/`lunch` |
 | Permessi | `leavePauseMins` | derivato dai segmenti `leave` (dentro o fuori lo span) |
-| Consuntivo | `netWorkedMins`, `extraMins`, `sliMins`, `sboMins` | minuti lavorati e saldo |
+| Consuntivo | `netWorkedMins`, `extraMins` | minuti lavorati e saldo |
 | Tipologia | `workType` | `presence`, `remote`, `leave`, `holiday` |
 | Banca ore | `bancaOreMins`, `boeSlot` | derivato dai segmenti `banca_ore`; `boeSlot` resta manuale |
 | Assenza | `absenceKind`, `absenceUnit`, consumi e periodo | dettaglio personale CCNL |
+| Ripartizione | `sliMins`, `sboMins`, `overtimeSplitSet` | validi solo con il marcatore; altrimenti li calcola `monthlyOvertime` |
+| Richiesta | `requestStatus` | `requested`, `approved` o assente ([ADR-0021](../decisioni/0021-richieste-e-storico-totalizzatori.md)) |
 | Privacy | `sensitive`, `personalNote`, `hasDocumentation` | dati non destinati alle viste sociali |
 
 ## Segmenti
 
-Un `DaySegment` è tipizzato (`work`, `leave`, `banca_ore`, `lunch`, `pause`) e
+Un `DaySegment` è tipizzato (`work`, `leave`, `banca_ore`, `lunch`, `pause`,
+`spostamento`) e
 occupa un intervallo (`start`/`end`) oppure, quando la posizione non è nota,
 solo una durata (`mins`). `leave` porta anche una causale opzionale.
 
@@ -62,6 +65,13 @@ netto     = span − (lunch + pause + leave∩span + bancaOre∩span)
 copertura = netto + leave_totale + bancaOre_totale
 extra     = copertura − orario_dovuto
 ```
+
+Se `extra` è positivo si toglie la parte di copertura successiva all'ultima
+uscita, senza scendere sotto zero: completa l'orario ma non è maggior presenza.
+Lo `spostamento` non entra nel calcolo, perché lo span lo conta già come
+lavorato. Il buono pasto usa `earnsMeal`, che aggiunge al netto assemblea e
+servizio esterno. Vedi
+[ADR-0020](../decisioni/0020-maggior-presenza-come-il-portale.md).
 
 I segmenti `work` collassano nello span: i buchi fra due timbrature non
 giustificati da un altro segmento contano come lavorati. Un permesso o un
@@ -102,6 +112,8 @@ stime; il dettaglio normativo è in
 
 La deserializzazione è tollerante: campi mancanti o corrotti non devono
 interrompere lo stream mensile. `workType == null` equivale a `presence`.
-Le scritture usano merge per non cancellare campi non toccati.
+Le scritture usano merge per non cancellare campi non toccati: per questo
+`toMap` scrive sempre i campi di assenza, stato e ripartizione, anche nulli.
+Altrimenti una giornata corretta da ferie a presenza terrebbe la vecchia causale.
 
-_Ultima revisione: 2026-08-01 — cache Drift completa per i campi assenza._
+_Ultima revisione: 2026-12-17 — richieste, ripartizione e spostamenti._

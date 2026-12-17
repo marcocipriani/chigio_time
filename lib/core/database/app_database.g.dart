@@ -318,6 +318,32 @@ class $TimesheetEntriesTable extends TimesheetEntries
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _requestStatusMeta = const VerificationMeta(
+    'requestStatus',
+  );
+  @override
+  late final GeneratedColumn<String> requestStatus = GeneratedColumn<String>(
+    'request_status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _overtimeSplitSetMeta = const VerificationMeta(
+    'overtimeSplitSet',
+  );
+  @override
+  late final GeneratedColumn<bool> overtimeSplitSet = GeneratedColumn<bool>(
+    'overtime_split_set',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("overtime_split_set" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     uid,
@@ -347,6 +373,8 @@ class $TimesheetEntriesTable extends TimesheetEntries
     hasDocumentation,
     countsAsSicknessPeriod,
     segments,
+    requestStatus,
+    overtimeSplitSet,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -569,6 +597,24 @@ class $TimesheetEntriesTable extends TimesheetEntries
         segments.isAcceptableOrUnknown(data['segments']!, _segmentsMeta),
       );
     }
+    if (data.containsKey('request_status')) {
+      context.handle(
+        _requestStatusMeta,
+        requestStatus.isAcceptableOrUnknown(
+          data['request_status']!,
+          _requestStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('overtime_split_set')) {
+      context.handle(
+        _overtimeSplitSetMeta,
+        overtimeSplitSet.isAcceptableOrUnknown(
+          data['overtime_split_set']!,
+          _overtimeSplitSetMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -686,6 +732,14 @@ class $TimesheetEntriesTable extends TimesheetEntries
         DriftSqlType.string,
         data['${effectivePrefix}segments'],
       ),
+      requestStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}request_status'],
+      ),
+      overtimeSplitSet: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}overtime_split_set'],
+      )!,
     );
   }
 
@@ -723,6 +777,8 @@ class TimesheetEntry extends DataClass implements Insertable<TimesheetEntry> {
   final bool hasDocumentation;
   final bool countsAsSicknessPeriod;
   final String? segments;
+  final String? requestStatus;
+  final bool overtimeSplitSet;
   const TimesheetEntry({
     required this.uid,
     required this.dateId,
@@ -751,6 +807,8 @@ class TimesheetEntry extends DataClass implements Insertable<TimesheetEntry> {
     required this.hasDocumentation,
     required this.countsAsSicknessPeriod,
     this.segments,
+    this.requestStatus,
+    required this.overtimeSplitSet,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -804,6 +862,10 @@ class TimesheetEntry extends DataClass implements Insertable<TimesheetEntry> {
     if (!nullToAbsent || segments != null) {
       map['segments'] = Variable<String>(segments);
     }
+    if (!nullToAbsent || requestStatus != null) {
+      map['request_status'] = Variable<String>(requestStatus);
+    }
+    map['overtime_split_set'] = Variable<bool>(overtimeSplitSet);
     return map;
   }
 
@@ -856,6 +918,10 @@ class TimesheetEntry extends DataClass implements Insertable<TimesheetEntry> {
       segments: segments == null && nullToAbsent
           ? const Value.absent()
           : Value(segments),
+      requestStatus: requestStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(requestStatus),
+      overtimeSplitSet: Value(overtimeSplitSet),
     );
   }
 
@@ -894,6 +960,8 @@ class TimesheetEntry extends DataClass implements Insertable<TimesheetEntry> {
         json['countsAsSicknessPeriod'],
       ),
       segments: serializer.fromJson<String?>(json['segments']),
+      requestStatus: serializer.fromJson<String?>(json['requestStatus']),
+      overtimeSplitSet: serializer.fromJson<bool>(json['overtimeSplitSet']),
     );
   }
   @override
@@ -927,6 +995,8 @@ class TimesheetEntry extends DataClass implements Insertable<TimesheetEntry> {
       'hasDocumentation': serializer.toJson<bool>(hasDocumentation),
       'countsAsSicknessPeriod': serializer.toJson<bool>(countsAsSicknessPeriod),
       'segments': serializer.toJson<String?>(segments),
+      'requestStatus': serializer.toJson<String?>(requestStatus),
+      'overtimeSplitSet': serializer.toJson<bool>(overtimeSplitSet),
     };
   }
 
@@ -958,6 +1028,8 @@ class TimesheetEntry extends DataClass implements Insertable<TimesheetEntry> {
     bool? hasDocumentation,
     bool? countsAsSicknessPeriod,
     Value<String?> segments = const Value.absent(),
+    Value<String?> requestStatus = const Value.absent(),
+    bool? overtimeSplitSet,
   }) => TimesheetEntry(
     uid: uid ?? this.uid,
     dateId: dateId ?? this.dateId,
@@ -987,6 +1059,10 @@ class TimesheetEntry extends DataClass implements Insertable<TimesheetEntry> {
     countsAsSicknessPeriod:
         countsAsSicknessPeriod ?? this.countsAsSicknessPeriod,
     segments: segments.present ? segments.value : this.segments,
+    requestStatus: requestStatus.present
+        ? requestStatus.value
+        : this.requestStatus,
+    overtimeSplitSet: overtimeSplitSet ?? this.overtimeSplitSet,
   );
   TimesheetEntry copyWithCompanion(TimesheetEntriesCompanion data) {
     return TimesheetEntry(
@@ -1041,6 +1117,12 @@ class TimesheetEntry extends DataClass implements Insertable<TimesheetEntry> {
           ? data.countsAsSicknessPeriod.value
           : this.countsAsSicknessPeriod,
       segments: data.segments.present ? data.segments.value : this.segments,
+      requestStatus: data.requestStatus.present
+          ? data.requestStatus.value
+          : this.requestStatus,
+      overtimeSplitSet: data.overtimeSplitSet.present
+          ? data.overtimeSplitSet.value
+          : this.overtimeSplitSet,
     );
   }
 
@@ -1073,7 +1155,9 @@ class TimesheetEntry extends DataClass implements Insertable<TimesheetEntry> {
           ..write('sensitive: $sensitive, ')
           ..write('hasDocumentation: $hasDocumentation, ')
           ..write('countsAsSicknessPeriod: $countsAsSicknessPeriod, ')
-          ..write('segments: $segments')
+          ..write('segments: $segments, ')
+          ..write('requestStatus: $requestStatus, ')
+          ..write('overtimeSplitSet: $overtimeSplitSet')
           ..write(')'))
         .toString();
   }
@@ -1107,6 +1191,8 @@ class TimesheetEntry extends DataClass implements Insertable<TimesheetEntry> {
     hasDocumentation,
     countsAsSicknessPeriod,
     segments,
+    requestStatus,
+    overtimeSplitSet,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1138,7 +1224,9 @@ class TimesheetEntry extends DataClass implements Insertable<TimesheetEntry> {
           other.sensitive == this.sensitive &&
           other.hasDocumentation == this.hasDocumentation &&
           other.countsAsSicknessPeriod == this.countsAsSicknessPeriod &&
-          other.segments == this.segments);
+          other.segments == this.segments &&
+          other.requestStatus == this.requestStatus &&
+          other.overtimeSplitSet == this.overtimeSplitSet);
 }
 
 class TimesheetEntriesCompanion extends UpdateCompanion<TimesheetEntry> {
@@ -1169,6 +1257,8 @@ class TimesheetEntriesCompanion extends UpdateCompanion<TimesheetEntry> {
   final Value<bool> hasDocumentation;
   final Value<bool> countsAsSicknessPeriod;
   final Value<String?> segments;
+  final Value<String?> requestStatus;
+  final Value<bool> overtimeSplitSet;
   final Value<int> rowid;
   const TimesheetEntriesCompanion({
     this.uid = const Value.absent(),
@@ -1198,6 +1288,8 @@ class TimesheetEntriesCompanion extends UpdateCompanion<TimesheetEntry> {
     this.hasDocumentation = const Value.absent(),
     this.countsAsSicknessPeriod = const Value.absent(),
     this.segments = const Value.absent(),
+    this.requestStatus = const Value.absent(),
+    this.overtimeSplitSet = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TimesheetEntriesCompanion.insert({
@@ -1228,6 +1320,8 @@ class TimesheetEntriesCompanion extends UpdateCompanion<TimesheetEntry> {
     this.hasDocumentation = const Value.absent(),
     this.countsAsSicknessPeriod = const Value.absent(),
     this.segments = const Value.absent(),
+    this.requestStatus = const Value.absent(),
+    this.overtimeSplitSet = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : uid = Value(uid),
        dateId = Value(dateId),
@@ -1264,6 +1358,8 @@ class TimesheetEntriesCompanion extends UpdateCompanion<TimesheetEntry> {
     Expression<bool>? hasDocumentation,
     Expression<bool>? countsAsSicknessPeriod,
     Expression<String>? segments,
+    Expression<String>? requestStatus,
+    Expression<bool>? overtimeSplitSet,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1295,6 +1391,8 @@ class TimesheetEntriesCompanion extends UpdateCompanion<TimesheetEntry> {
       if (countsAsSicknessPeriod != null)
         'counts_as_sickness_period': countsAsSicknessPeriod,
       if (segments != null) 'segments': segments,
+      if (requestStatus != null) 'request_status': requestStatus,
+      if (overtimeSplitSet != null) 'overtime_split_set': overtimeSplitSet,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1327,6 +1425,8 @@ class TimesheetEntriesCompanion extends UpdateCompanion<TimesheetEntry> {
     Value<bool>? hasDocumentation,
     Value<bool>? countsAsSicknessPeriod,
     Value<String?>? segments,
+    Value<String?>? requestStatus,
+    Value<bool>? overtimeSplitSet,
     Value<int>? rowid,
   }) {
     return TimesheetEntriesCompanion(
@@ -1358,6 +1458,8 @@ class TimesheetEntriesCompanion extends UpdateCompanion<TimesheetEntry> {
       countsAsSicknessPeriod:
           countsAsSicknessPeriod ?? this.countsAsSicknessPeriod,
       segments: segments ?? this.segments,
+      requestStatus: requestStatus ?? this.requestStatus,
+      overtimeSplitSet: overtimeSplitSet ?? this.overtimeSplitSet,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1448,6 +1550,12 @@ class TimesheetEntriesCompanion extends UpdateCompanion<TimesheetEntry> {
     if (segments.present) {
       map['segments'] = Variable<String>(segments.value);
     }
+    if (requestStatus.present) {
+      map['request_status'] = Variable<String>(requestStatus.value);
+    }
+    if (overtimeSplitSet.present) {
+      map['overtime_split_set'] = Variable<bool>(overtimeSplitSet.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1484,6 +1592,8 @@ class TimesheetEntriesCompanion extends UpdateCompanion<TimesheetEntry> {
           ..write('hasDocumentation: $hasDocumentation, ')
           ..write('countsAsSicknessPeriod: $countsAsSicknessPeriod, ')
           ..write('segments: $segments, ')
+          ..write('requestStatus: $requestStatus, ')
+          ..write('overtimeSplitSet: $overtimeSplitSet, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2200,6 +2310,8 @@ typedef $$TimesheetEntriesTableCreateCompanionBuilder =
       Value<bool> hasDocumentation,
       Value<bool> countsAsSicknessPeriod,
       Value<String?> segments,
+      Value<String?> requestStatus,
+      Value<bool> overtimeSplitSet,
       Value<int> rowid,
     });
 typedef $$TimesheetEntriesTableUpdateCompanionBuilder =
@@ -2231,6 +2343,8 @@ typedef $$TimesheetEntriesTableUpdateCompanionBuilder =
       Value<bool> hasDocumentation,
       Value<bool> countsAsSicknessPeriod,
       Value<String?> segments,
+      Value<String?> requestStatus,
+      Value<bool> overtimeSplitSet,
       Value<int> rowid,
     });
 
@@ -2375,6 +2489,16 @@ class $$TimesheetEntriesTableFilterComposer
 
   ColumnFilters<String> get segments => $composableBuilder(
     column: $table.segments,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get requestStatus => $composableBuilder(
+    column: $table.requestStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get overtimeSplitSet => $composableBuilder(
+    column: $table.overtimeSplitSet,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2522,6 +2646,16 @@ class $$TimesheetEntriesTableOrderingComposer
     column: $table.segments,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get requestStatus => $composableBuilder(
+    column: $table.requestStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get overtimeSplitSet => $composableBuilder(
+    column: $table.overtimeSplitSet,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TimesheetEntriesTableAnnotationComposer
@@ -2637,6 +2771,16 @@ class $$TimesheetEntriesTableAnnotationComposer
 
   GeneratedColumn<String> get segments =>
       $composableBuilder(column: $table.segments, builder: (column) => column);
+
+  GeneratedColumn<String> get requestStatus => $composableBuilder(
+    column: $table.requestStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get overtimeSplitSet => $composableBuilder(
+    column: $table.overtimeSplitSet,
+    builder: (column) => column,
+  );
 }
 
 class $$TimesheetEntriesTableTableManager
@@ -2703,6 +2847,8 @@ class $$TimesheetEntriesTableTableManager
                 Value<bool> hasDocumentation = const Value.absent(),
                 Value<bool> countsAsSicknessPeriod = const Value.absent(),
                 Value<String?> segments = const Value.absent(),
+                Value<String?> requestStatus = const Value.absent(),
+                Value<bool> overtimeSplitSet = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TimesheetEntriesCompanion(
                 uid: uid,
@@ -2732,6 +2878,8 @@ class $$TimesheetEntriesTableTableManager
                 hasDocumentation: hasDocumentation,
                 countsAsSicknessPeriod: countsAsSicknessPeriod,
                 segments: segments,
+                requestStatus: requestStatus,
+                overtimeSplitSet: overtimeSplitSet,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2763,6 +2911,8 @@ class $$TimesheetEntriesTableTableManager
                 Value<bool> hasDocumentation = const Value.absent(),
                 Value<bool> countsAsSicknessPeriod = const Value.absent(),
                 Value<String?> segments = const Value.absent(),
+                Value<String?> requestStatus = const Value.absent(),
+                Value<bool> overtimeSplitSet = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TimesheetEntriesCompanion.insert(
                 uid: uid,
@@ -2792,6 +2942,8 @@ class $$TimesheetEntriesTableTableManager
                 hasDocumentation: hasDocumentation,
                 countsAsSicknessPeriod: countsAsSicknessPeriod,
                 segments: segments,
+                requestStatus: requestStatus,
+                overtimeSplitSet: overtimeSplitSet,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

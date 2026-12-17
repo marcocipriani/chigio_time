@@ -2,7 +2,7 @@
 
 - **Data:** 2026-07-30
 - **Owner:** Marco Cipriani
-- **Stato:** Accepted
+- **Stato:** Accepted, emendato da [ADR-0020](./0020-maggior-presenza-come-il-portale.md) (coperture dopo l'ultima uscita e buono pasto)
 
 ## Contesto
 

@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../../../core/utils/date_utils.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../../timesheet/data/timesheet_repository.dart';
 import '../../timesheet/domain/absence_consumption.dart';
@@ -22,5 +23,10 @@ Future<AbsenceConsumption?> personalAbsenceConsumption(Ref ref) async {
     DateTime(year, 12, 31),
   );
 
-  return computeAbsenceConsumption(year: year, entries: entries);
+  // Le richieste future o in attesa non sono ancora consumo.
+  final today = todayId();
+  return computeAbsenceConsumption(
+    year: year,
+    entries: entries.where((e) => !e.isPlanned(today)),
+  );
 }

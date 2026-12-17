@@ -218,6 +218,33 @@ abstract final class AppStrings {
   static const maggiorPresenzaShort = 'Magg. presenza';
   static const buoniPastoLabel = 'Buoni pasto';
   static const opLabel = 'OP';
+  static const overtimePaid = 'Liquidata';
+  static const overtimeBanked = 'Banca ore';
+  static const overtimeOver = 'Oltre i tetti';
+  static const overtimeSplitTitle = 'Ripartizione maggior presenza';
+  static const overtimeSplitAuto = 'Automatica';
+  static const requestStatusLabel = 'Stato richiesta';
+  static const requestRequested = 'In attesa';
+  static const requestApproved = 'Approvata';
+  static const requestUntil = 'Fino al (facoltativo)';
+  static const suppressedHolidaySwitch = 'Festività soppressa';
+  static const suppressedHolidayHint =
+      'Non scala le ferie: ha una quota di 4 giorni';
+  static const noWorkingDays = 'Nessun giorno lavorativo nel periodo scelto';
+  static String rangeSkipped(int n) => n == 1
+      ? '1 giornata già presente, non modificata'
+      : '$n giornate già presenti, non modificate';
+  static String transfersLabel(int count, String hm) =>
+      '🚗 Spostamenti sede $count · $hm';
+  static const ferieUsed = 'Fruite';
+  static const ferieApproved = 'Approvate';
+  static const ferieRequested = 'In attesa';
+  static const ferieAvailable = 'Disponibili';
+  static const upcomingRequests = 'PROSSIME RICHIESTE';
+  static String appCountedDays(int n) => 'App: $n gg';
+  static const ferieFruitoMese = 'Fruito nel mese';
+  static const previousMonth = 'Mese precedente';
+  static const nextMonth = 'Mese successivo';
   static String lunchVirtualBanner(int mins) =>
       "Pausa pranzo virtuale +$mins' inclusa";
   static const bankHours = 'Banca Ore';

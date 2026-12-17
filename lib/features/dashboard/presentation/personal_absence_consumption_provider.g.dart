@@ -66,4 +66,4 @@ final class PersonalAbsenceConsumptionProvider
 }
 
 String _$personalAbsenceConsumptionHash() =>
-    r'3715b4a3f0d57ebc3685c38d4402fcde9b831be5';
+    r'b39e3c2dc2e9ad6534d79c4ffb142737afa004dc';

@@ -12,7 +12,9 @@ import '../domain/daily_timesheet.dart';
 import '../domain/day_segment.dart';
 import '../domain/absence_kind.dart';
 import '../domain/manual_day_entry.dart';
+import '../domain/monthly_balance.dart';
 import 'day_timeline.dart';
+import 'overtime_split_sheet.dart';
 import '../../../shared/widgets/add_fab.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/skeleton_tile.dart';
@@ -22,8 +24,10 @@ import '../../../app/theme/color_schemes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../features/profile/data/profile_repository.dart';
+import '../../../features/profile/domain/cap_period.dart';
 import '../../../shared/widgets/monthly_summary_card.dart';
 import '../../../shared/widgets/app_tappable.dart';
+import '../../../core/utils/date_utils.dart';
 import '../../../core/utils/haptics.dart';
 
 // ── View modes ──────────────────────────────────────────────────────────
@@ -121,7 +125,11 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
     return '${weekStart.day} ${ms[weekStart.month - 1]} – ${weekEnd.day} ${ms[weekEnd.month - 1]}';
   }
 
-  Color _dotColor(DailyTimesheet e) {
+  Color _dotColor(DailyTimesheet e) => e.isPlanned(todayId())
+      ? _typeColor(e).withValues(alpha: 0.45)
+      : _typeColor(e);
+
+  Color _typeColor(DailyTimesheet e) {
     if (e.isRemote) return AppColors.blue600;
     if (e.isHoliday) return AppColors.amber600;
     if (e.isLeave) return AppColors.purple600;
@@ -129,8 +137,8 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
     return AppColors.green500;
   }
 
-  ({String emoji, String label, Color color}) _typeInfo(String? wt) =>
-      switch (wt) {
+  ({String emoji, String label, Color color}) _typeInfo(DailyTimesheet e) =>
+      switch (e.workType) {
         WorkType.remote => (
           emoji: '🏠',
           label: AppStrings.wtRemote,
@@ -143,7 +151,9 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
         ),
         WorkType.holiday => (
           emoji: '🌴',
-          label: AppStrings.wtHoliday,
+          label: e.isFerie
+              ? AppStrings.wtHoliday
+              : AppStrings.suppressedHolidaySwitch,
           color: AppColors.amber600,
         ),
         _ => (
@@ -242,21 +252,22 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
   ) {
     final mealThreshold =
         profileData?['mealVoucherThresholdMins'] as int? ?? 380;
-    final totalNet = map.values.fold<int>(0, (s, e) => s + e.netWorkedMins);
-    final totalOT = map.values.fold<int>(
-      0,
-      (s, e) => s + (e.extraMins > 0 ? e.extraMins : 0),
+    // Le richieste future o in attesa si vedono in calendario ma non contano.
+    final today = todayId();
+    final done = map.values.where((e) => !e.isPlanned(today)).toList();
+    final totalNet = done.fold<int>(0, (s, e) => s + e.netWorkedMins);
+    final totalMeal = done.where((e) => e.earnsMeal(mealThreshold)).length;
+    final overtime = monthlyOvertime(
+      done,
+      caps: overtimeCapsFor(
+        ref.watch(capPeriodsStreamProvider).asData?.value ?? const [],
+        profileData,
+        year: _year,
+        month: _month,
+      ),
+      todayId: today,
     );
-    final totalMeal = map.values
-        .where((e) => e.netWorkedMins >= mealThreshold)
-        .length;
-    final sliMins = map.values.fold<int>(0, (s, e) => s + e.sliMins);
-    final sboMins = map.values.fold<int>(0, (s, e) => s + e.sboMins);
-    final deficitMins = map.values.fold<int>(
-      0,
-      (s, e) => s + DailyTimesheet.uncoveredDeficitMins(e),
-    );
-    final swCount = map.values.where((e) => e.isRemote).length;
+    final swCount = done.where((e) => e.isRemote).length;
     var swYearCount = 0;
     for (var m = 1; m <= 12; m++) {
       final monthEntries =
@@ -265,15 +276,10 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
               .asData
               ?.value ??
           const <DailyTimesheet>[];
-      swYearCount += monthEntries.where((e) => e.isRemote).length;
+      swYearCount += monthEntries
+          .where((e) => e.isRemote && !e.isPlanned(today))
+          .length;
     }
-    final art9Cap = (profileData?['monthlyArt9Hours'] as int? ?? 0) * 60;
-    // Art. 9 = ore di maggior presenza: extra del mese clampato al cap mensile
-    // (stessa logica waterfall della dashboard), NON le pause permesso.
-    final art9Mins = totalOT.clamp(0, art9Cap);
-    final sliCap = (profileData?['monthlySliHours'] as int? ?? 0) * 60;
-    final sboCap = (profileData?['monthlySboHours'] as int? ?? 0) * 60;
-    final opMins = (totalOT - art9Cap - sliCap - sboCap).clamp(0, 1 << 31);
 
     final daysInMonth = DateTime(_year, _month + 1, 0).day;
     final firstWeekday = DateTime(_year, _month, 1).weekday;
@@ -284,13 +290,10 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
       year: _year,
       month: _month,
       totalNetMins: totalNet,
-      totalOtMins: totalOT,
+      overtime: overtime,
       totalMeal: totalMeal,
-      art9Mins: art9Mins,
-      sliMins: sliMins,
-      sboMins: sboMins,
-      opMins: opMins,
-      deficitMins: deficitMins,
+      transferCount: done.fold(0, (s, e) => s + e.transferCount),
+      transferMins: done.fold(0, (s, e) => s + e.transferMins),
       swCount: swCount,
       swYearCount: swYearCount,
       onPrevMonth: _prevMonth,
@@ -690,7 +693,7 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
         final isSelected = day == _selectedDay;
         final isWeekend =
             DateTime(_year, _month, day).weekday >= DateTime.saturday;
-        final info = entry != null ? _typeInfo(entry.workType) : null;
+        final info = entry != null ? _typeInfo(entry) : null;
 
         return AppTappable(
           onTap: () => setState(() => _selectedDay = day),
@@ -748,7 +751,7 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
                     ),
                   ),
                 ),
-                if (entry != null && entry.netWorkedMins >= mealThreshold)
+                if (entry != null && _showsMeal(entry, mealThreshold))
                   const Text('🍽️', style: TextStyle(fontSize: 12)),
               ],
             ),
@@ -950,9 +953,11 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
                 final entryColor = entry != null ? _dotColor(entry) : null;
                 final isSelected = inMonth && d.day == _selectedDay;
                 final isWeekend = d.weekday >= 6;
-                final info = entry != null ? _typeInfo(entry.workType) : null;
+                final info = entry != null ? _typeInfo(entry) : null;
                 final subtitle = entry == null
                     ? '—'
+                    : _requestLabel(entry) != null
+                    ? '${info!.label} · ${_requestLabel(entry)}'
                     : (entry.isHoliday || entry.isLeave)
                     ? info!.label
                     : '${_fmtTime(entry.startTime)}–${_fmtTime(entry.endTime)} · ${_fmtNet(entry.netWorkedMins)}';
@@ -1348,7 +1353,7 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
     Color textSub,
     int mealThreshold,
   ) {
-    final info = _typeInfo(entry.workType);
+    final info = _typeInfo(entry);
     final hasNote = entry.note != null && entry.note!.isNotEmpty;
     return Expanded(
       child: Column(
@@ -1393,7 +1398,8 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
                   ),
                 ),
               const Spacer(),
-              if (entry.netWorkedMins >= mealThreshold)
+              _RequestBadge(entry),
+              if (_showsMeal(entry, mealThreshold))
                 const Text('🍽️', style: TextStyle(fontSize: 12)),
               if (entry.extraMins > 0) ...[
                 const SizedBox(width: 4),
@@ -2783,13 +2789,53 @@ class _QuickAddChip extends StatelessWidget {
 
 // ── Day detail card ───────────────────────────────────────────────────────
 
+/// Buono pasto da mostrare: maturato, e solo su una giornata gia' consuntiva.
+bool _showsMeal(DailyTimesheet e, int thresholdMins) =>
+    !e.isPlanned(todayId()) && e.earnsMeal(thresholdMins);
+
+/// Etichetta di stato per una giornata pianificata, null se consuntiva.
+String? _requestLabel(DailyTimesheet e) => !e.isPlanned(todayId())
+    ? null
+    : (e.isRequested
+          ? AppStrings.requestRequested
+          : AppStrings.requestApproved);
+
+class _RequestBadge extends StatelessWidget {
+  final DailyTimesheet entry;
+  const _RequestBadge(this.entry);
+
+  @override
+  Widget build(BuildContext context) {
+    final label = _requestLabel(entry);
+    if (label == null) return const SizedBox.shrink();
+    final color = entry.isRequested ? AppColors.orange600 : AppColors.green600;
+    return Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
 class _DayDetailCard extends ConsumerWidget {
   final int day, month, year;
   final DailyTimesheet entry;
   final bool isDark;
   final String Function(DateTime) fmtTime;
   final String Function(int) fmtNet;
-  final ({String emoji, String label, Color color}) Function(String?) typeInfo;
+  final ({String emoji, String label, Color color}) Function(DailyTimesheet)
+  typeInfo;
   final VoidCallback? onEdit;
   final VoidCallback? onMarkFerie;
   final VoidCallback? onMarkPermesso;
@@ -2819,20 +2865,42 @@ class _DayDetailCard extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     List<DaySegment> segments,
-  ) async {
+  ) {
     final profileData = ref.read(userProfileStreamProvider).asData?.value;
     final base = DateTime(year, month, day);
     final stdMins = profileData != null
         ? AppConstants.stdMinsForDate(profileData, base)
         : AppConstants.stdDailyMinsRuolo;
+    return _save(
+      context,
+      ref,
+      entry
+          .copyWith(segments: segments)
+          .recomputedFromSegments(stdMins: stdMins),
+    );
+  }
+
+  Future<void> _editSplit(
+    BuildContext context,
+    WidgetRef ref,
+    OvertimeSplit current,
+  ) async {
+    final edited = await showOvertimeSplitDialog(
+      context,
+      entry: entry,
+      current: current,
+    );
+    if (edited == null || !context.mounted) return;
+    await _save(context, ref, edited);
+  }
+
+  Future<void> _save(
+    BuildContext context,
+    WidgetRef ref,
+    DailyTimesheet updated,
+  ) async {
     try {
-      await ref
-          .read(timesheetRepositoryProvider)
-          .saveDailyTimesheet(
-            entry
-                .copyWith(segments: segments)
-                .recomputedFromSegments(stdMins: stdMins),
-          );
+      await ref.read(timesheetRepositoryProvider).saveDailyTimesheet(updated);
       Haptics.success();
     } catch (e) {
       if (context.mounted) {
@@ -2851,11 +2919,29 @@ class _DayDetailCard extends ConsumerWidget {
     final textMain = isDark
         ? Colors.white.withValues(alpha: 0.85)
         : AppColors.neutral900;
-    final info = typeInfo(entry.workType);
+    final info = typeInfo(entry);
     // Mostra Ferie/Permesso anche sui giorni NON Presenza/SW (es. già Ferie o
     // Permesso) per poter convertire il tipo; si nasconde solo il bottone del
     // tipo già attivo.
     final showFerie = onMarkFerie != null && !entry.isHoliday;
+    final split = entry.extraMins <= 0
+        ? null
+        : monthlyOvertime(
+            ref
+                    .watch(
+                      monthlyTimesheetsProvider((year: year, month: month)),
+                    )
+                    .asData
+                    ?.value ??
+                [entry],
+            caps: overtimeCapsFor(
+              ref.watch(capPeriodsStreamProvider).asData?.value ?? const [],
+              ref.watch(userProfileStreamProvider).asData?.value,
+              year: year,
+              month: month,
+            ),
+            todayId: todayId(),
+          ).byDay[entry.dateId];
     final showPermesso = onMarkPermesso != null && !entry.isLeave;
 
     return GlassCard(
@@ -2917,7 +3003,8 @@ class _DayDetailCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (entry.netWorkedMins >= mealThreshold) ...[
+              _RequestBadge(entry),
+              if (_showsMeal(entry, mealThreshold)) ...[
                 const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -3092,7 +3179,46 @@ class _DayDetailCard extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (split != null)
+                AppTappable(
+                  onTap: () => _editSplit(context, ref, split),
+                  semanticLabel: AppStrings.overtimeSplitTitle,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            overtimeSplitLabel(split),
+                            style: TextStyle(fontSize: 12, color: textMain),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.edit_rounded,
+                          size: 13,
+                          color: AppColors.orange600,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
+            if (entry.transferCount > 0)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    AppStrings.transfersLabel(
+                      entry.transferCount,
+                      fmtNet(entry.transferMins),
+                    ),
+                    style: TextStyle(fontSize: 12, color: textMain),
+                  ),
+                ),
+              ),
             // Timeline dei segmenti: sopra la sezione della nota, che segue
             // questa card. Solo per la presenza — la condizione vive in
             // `DayTimeline.showsFor`, cosi' commento e codice non possono
@@ -3184,6 +3310,24 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
   bool _absenceHasDocs = false;
   late TextEditingController _absenceNoteCtrl;
 
+  // Richiesta: stato, e ultimo giorno quando se ne registrano piu' insieme.
+  String _requestStatus = RequestStatus.requested;
+  DateTime? _until;
+
+  DateTime get _date => DateTime(widget.year, widget.month, _day);
+  bool get _isRequest =>
+      _workType != WorkType.presence &&
+      (dateIdOf(_date).compareTo(todayId()) > 0 ||
+          (widget.existingEntry?.isRequested ?? false));
+
+  /// Piu' giorni in una volta: solo creando giornate intere. Il periodo di
+  /// malattia ha gia' le sue due date.
+  bool get _canRange =>
+      widget.existingEntry == null &&
+      (_workType == WorkType.holiday ||
+          _workType == WorkType.remote ||
+          (_workType == WorkType.leave && _absenceUnit == AbsenceUnit.daily));
+
   static const _types = [
     (value: WorkType.presence, label: AppStrings.wtPresence, emoji: '🏢'),
     (value: WorkType.remote, label: AppStrings.wtRemote, emoji: '🏠'),
@@ -3222,6 +3366,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
           : null;
       _absenceSensitive = existing.sensitive;
       _absenceHasDocs = existing.hasDocumentation;
+      _requestStatus = existing.requestStatus ?? RequestStatus.approved;
     } else {
       _workType = widget.preselectedType ?? WorkType.presence;
     }
@@ -3239,13 +3384,9 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
       final repo = ref.read(timesheetRepositoryProvider);
       final profileData = ref.read(userProfileStreamProvider).asData?.value;
       final base = DateTime(widget.year, widget.month, _day);
-      final stdMins = profileData != null
-          ? AppConstants.stdMinsForDate(profileData, base)
+      int stdMinsOn(DateTime day) => profileData != null
+          ? AppConstants.stdMinsForDate(profileData, day)
           : 456;
-      final dateId =
-          '${widget.year}-'
-          '${widget.month.toString().padLeft(2, '0')}-'
-          '${_day.toString().padLeft(2, '0')}';
 
       // Le giornate del mese arrivano dallo stream del repository, gia'
       // caricato da chi ha aperto lo sheet: i segmenti da conservare sono
@@ -3269,24 +3410,19 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
 
       // La costruzione della giornata e' pura e vive nel domain: qui restano
       // la lettura del form, il salvataggio e il messaggio d'errore.
-      final result = buildManualDayEntry(
-        dateId: dateId,
+      ManualDayResult build(DateTime day) => buildManualDayEntry(
+        dateId: dateIdOf(day),
         start: DateTime(
-          base.year,
-          base.month,
-          base.day,
+          day.year,
+          day.month,
+          day.day,
           _entry.hour,
           _entry.minute,
         ),
-        end: DateTime(
-          base.year,
-          base.month,
-          base.day,
-          _exit.hour,
-          _exit.minute,
-        ),
+        end: DateTime(day.year, day.month, day.day, _exit.hour, _exit.minute),
         workType: _workType,
-        stdMins: stdMins,
+        stdMins: stdMinsOn(day),
+        requestStatus: _isRequest ? _requestStatus : null,
         existingDays: loadedDays,
         absenceKind: _absenceKind,
         absenceUnit: _absenceUnit,
@@ -3298,6 +3434,13 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
         hasDocumentation: _absenceHasDocs,
         personalNote: _absenceNoteCtrl.text.trim(),
       );
+
+      final until = _canRange ? _until : null;
+      if (until != null && until.isAfter(base)) {
+        await _saveRange(repo, base, until, build);
+        return;
+      }
+      final result = build(base);
 
       // La giornata non valida non si salva in silenzio: il motivo e' lo
       // stesso che mostra la timeline (es. una pausa gia' registrata che i
@@ -3330,6 +3473,40 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// Salva la stessa giornata su ogni giorno lavorativo del periodo. Quelle
+  /// gia' registrate non si toccano: sovrascriverle in blocco cancellerebbe
+  /// timbrature che da qui non si vedono.
+  Future<void> _saveRange(
+    TimesheetRepository repo,
+    DateTime from,
+    DateTime to,
+    ManualDayResult Function(DateTime day) build,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final days = workingDaysBetween(from, to);
+    if (days.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text(AppStrings.noWorkingDays)),
+      );
+      return;
+    }
+    final taken = {for (final e in await repo.fetchRange(from, to)) e.dateId};
+    final free = days.where((d) => !taken.contains(dateIdOf(d))).toList();
+    for (final day in free) {
+      await repo.saveDailyTimesheet(build(day).entry!);
+    }
+    Haptics.success();
+    widget.onSaved();
+    if (free.length < days.length) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(AppStrings.rangeSkipped(days.length - free.length)),
+        ),
+      );
+    }
+    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _resetEntry() async {
@@ -3442,431 +3619,502 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
           ),
         ),
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.2)
-                      : Colors.black.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(2),
+        // Gli switch disegnano sul Material piu' vicino: senza questo il
+        // fondo del contenitore li copre.
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.2)
+                        : Colors.black.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
 
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    widget.existingEntry != null
-                        ? AppStrings.modificaGiornata
-                        : AppStrings.aggiungiGiornata,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: textMain,
-                    ),
-                  ),
-                ),
-                if (widget.existingEntry != null)
-                  Tooltip(
-                    message: AppStrings.eliminaGiornata,
-                    child: IconButton(
-                      onPressed: _saving ? null : _resetEntry,
-                      icon: const Icon(
-                        Icons.delete_outline_rounded,
-                        color: AppColors.red700,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // Day picker
-            Row(
-              children: [
-                Text(
-                  AppStrings.giorno,
-                  style: TextStyle(fontSize: 13, color: textSub),
-                ),
-                const SizedBox(width: 12),
-                AppTappable(
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: DateTime(widget.year, widget.month, _day),
-                      firstDate: DateTime(widget.year, widget.month, 1),
-                      lastDate: DateTime(widget.year, widget.month + 1, 0),
-                    );
-                    if (picked != null) setState(() => _day = picked.day);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.blue600.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.blue100),
-                    ),
+              Row(
+                children: [
+                  Expanded(
                     child: Text(
-                      '$_day ${_months[widget.month - 1]} ${widget.year}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.blue600,
+                      widget.existingEntry != null
+                          ? AppStrings.modificaGiornata
+                          : AppStrings.aggiungiGiornata,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: textMain,
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            // WorkType chips
-            Text(
-              AppStrings.dayType,
-              style: TextStyle(fontSize: 13, color: textSub),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: _types.map((t) {
-                final selected = _workType == t.value;
-                return AppTappable(
-                  onTap: () => setState(() => _workType = t.value),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? AppColors.blue600.withValues(alpha: 0.12)
-                          : (isDark
-                                ? Colors.white.withValues(alpha: 0.06)
-                                : Colors.black.withValues(alpha: 0.04)),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: selected
-                            ? AppColors.blue600
-                            : Colors.transparent,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(t.emoji, style: const TextStyle(fontSize: 14)),
-                        const SizedBox(width: 6),
-                        Text(
-                          t.label,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: selected ? AppColors.blue600 : textSub,
-                          ),
+                  if (widget.existingEntry != null)
+                    Tooltip(
+                      message: AppStrings.eliminaGiornata,
+                      child: IconButton(
+                        onPressed: _saving ? null : _resetEntry,
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: AppColors.red700,
                         ),
-                      ],
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Day picker
+              Row(
+                children: [
+                  Text(
+                    AppStrings.giorno,
+                    style: TextStyle(fontSize: 13, color: textSub),
+                  ),
+                  const SizedBox(width: 12),
+                  AppTappable(
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: DateTime(widget.year, widget.month, _day),
+                        firstDate: DateTime(widget.year, widget.month, 1),
+                        lastDate: DateTime(widget.year, widget.month + 1, 0),
+                      );
+                      if (picked != null) setState(() => _day = picked.day);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.blue600.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.blue100),
+                      ),
+                      child: Text(
+                        '$_day ${_months[widget.month - 1]} ${widget.year}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.blue600,
+                        ),
+                      ),
                     ),
                   ),
-                );
-              }).toList(),
-            ),
-
-            // Dettaglio causale assenza — solo per "Permesso/assenza"
-            if (_workType == WorkType.leave) ...[
+                ],
+              ),
               const SizedBox(height: 14),
+
+              // WorkType chips
               Text(
-                AppStrings.causale,
+                AppStrings.dayType,
                 style: TextStyle(fontSize: 13, color: textSub),
               ),
               const SizedBox(height: 8),
-              ...AbsenceKind.groups.entries.map(
-                (group) => Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: group.value.map((kind) {
-                      final selected = _absenceKind == kind;
-                      return AppTappable(
-                        onTap: () => setState(
-                          () => _absenceKind = selected ? null : kind,
+              Wrap(
+                spacing: 8,
+                children: _types.map((t) {
+                  final selected = _workType == t.value;
+                  return AppTappable(
+                    onTap: () => setState(() => _workType = t.value),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.blue600.withValues(alpha: 0.12)
+                            : (isDark
+                                  ? Colors.white.withValues(alpha: 0.06)
+                                  : Colors.black.withValues(alpha: 0.04)),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: selected
+                              ? AppColors.blue600
+                              : Colors.transparent,
+                          width: 1.5,
                         ),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? AppColors.blue600.withValues(alpha: 0.12)
-                                : (isDark
-                                      ? Colors.white.withValues(alpha: 0.06)
-                                      : Colors.black.withValues(alpha: 0.04)),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: selected
-                                  ? AppColors.blue600
-                                  : Colors.transparent,
-                              width: 1.2,
-                            ),
-                          ),
-                          child: Text(
-                            AbsenceKind.labelFor(kind),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(t.emoji, style: const TextStyle(fontSize: 14)),
+                          const SizedBox(width: 6),
+                          Text(
+                            t.label,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 13,
                               fontWeight: selected
                                   ? FontWeight.w700
                                   : FontWeight.w500,
                               color: selected ? AppColors.blue600 : textSub,
                             ),
                           ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
               ),
 
-              if (_absenceKind != null) ...[
-                const SizedBox(height: 10),
+              // Dettaglio causale assenza — solo per "Permesso/assenza"
+              if (_workType == WorkType.leave) ...[
+                const SizedBox(height: 14),
                 Text(
-                  AppStrings.unitaLabel,
+                  AppStrings.causale,
+                  style: TextStyle(fontSize: 13, color: textSub),
+                ),
+                const SizedBox(height: 8),
+                ...AbsenceKind.groups.entries.map(
+                  (group) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: group.value.map((kind) {
+                        final selected = _absenceKind == kind;
+                        return AppTappable(
+                          onTap: () => setState(
+                            () => _absenceKind = selected ? null : kind,
+                          ),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? AppColors.blue600.withValues(alpha: 0.12)
+                                  : (isDark
+                                        ? Colors.white.withValues(alpha: 0.06)
+                                        : Colors.black.withValues(alpha: 0.04)),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: selected
+                                    ? AppColors.blue600
+                                    : Colors.transparent,
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Text(
+                              AbsenceKind.labelFor(kind),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: selected ? AppColors.blue600 : textSub,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
+
+                if (_absenceKind != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    AppStrings.unitaLabel,
+                    style: TextStyle(fontSize: 13, color: textSub),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      _UnitChip(
+                        label: AppStrings.unitaOre,
+                        selected: _absenceUnit == AbsenceUnit.hourly,
+                        onTap: () =>
+                            setState(() => _absenceUnit = AbsenceUnit.hourly),
+                      ),
+                      _UnitChip(
+                        label: AppStrings.unitaGiorni,
+                        selected: _absenceUnit == AbsenceUnit.daily,
+                        onTap: () =>
+                            setState(() => _absenceUnit = AbsenceUnit.daily),
+                      ),
+                      _UnitChip(
+                        label: AppStrings.unitaPeriodo,
+                        selected: _absenceUnit == AbsenceUnit.period,
+                        onTap: () =>
+                            setState(() => _absenceUnit = AbsenceUnit.period),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  if (_absenceUnit == AbsenceUnit.hourly)
+                    _TimeTile(
+                      label: AppStrings.durataLabel,
+                      time: _absenceDuration,
+                      isDark: isDark,
+                      onTap: () async {
+                        final t = await showTimePicker(
+                          context: context,
+                          initialTime: _absenceDuration,
+                        );
+                        if (t != null) setState(() => _absenceDuration = t);
+                      },
+                    ),
+
+                  if (_absenceUnit == AbsenceUnit.daily)
+                    Row(
+                      children: [
+                        Text(
+                          AppStrings.giorniPrefix,
+                          style: TextStyle(fontSize: 13, color: textSub),
+                        ),
+                        IconButton(
+                          icon: const Icon(
+                            Icons.remove_circle_outline,
+                            size: 20,
+                          ),
+                          onPressed: _absenceDays > 0.5
+                              ? () => setState(() => _absenceDays -= 0.5)
+                              : null,
+                        ),
+                        Text(
+                          _absenceDays.toStringAsFixed(
+                            _absenceDays.truncateToDouble() == _absenceDays
+                                ? 0
+                                : 1,
+                          ),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: textMain,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.add_circle_outline, size: 20),
+                          onPressed: () => setState(() => _absenceDays += 0.5),
+                        ),
+                      ],
+                    ),
+
+                  if (_absenceUnit == AbsenceUnit.period)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _DateTile(
+                            label: AppStrings.periodoDal,
+                            date: _periodStart,
+                            isDark: isDark,
+                            onTap: () async {
+                              final picked = await showDatePicker(
+                                context: context,
+                                initialDate:
+                                    _periodStart ??
+                                    DateTime(widget.year, widget.month, _day),
+                                firstDate: DateTime(widget.year - 2),
+                                lastDate: DateTime(widget.year + 2),
+                              );
+                              if (picked != null) {
+                                setState(() => _periodStart = picked);
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _DateTile(
+                            label: AppStrings.periodoAl,
+                            date: _periodEnd,
+                            isDark: isDark,
+                            onTap: () async {
+                              final picked = await showDatePicker(
+                                context: context,
+                                initialDate:
+                                    _periodEnd ??
+                                    _periodStart ??
+                                    DateTime(widget.year, widget.month, _day),
+                                firstDate: DateTime(widget.year - 2),
+                                lastDate: DateTime(widget.year + 2),
+                              );
+                              if (picked != null) {
+                                setState(() => _periodEnd = picked);
+                              }
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+
+                  const SizedBox(height: 12),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: Text(
+                      AppStrings.assenzaRiservata,
+                      style: TextStyle(fontSize: 13, color: textMain),
+                    ),
+                    subtitle: Text(
+                      AppStrings.assenzaRiservataHint,
+                      style: TextStyle(fontSize: 11, color: textSub),
+                    ),
+                    value: _absenceSensitive,
+                    onChanged: (v) => setState(() => _absenceSensitive = v),
+                  ),
+                  if (_absenceKind == AbsenceKind.specialistVisit ||
+                      _absenceKind == AbsenceKind.sickness)
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text(
+                        AppStrings.documentazionePresente,
+                        style: TextStyle(fontSize: 13, color: textMain),
+                      ),
+                      value: _absenceHasDocs,
+                      onChanged: (v) => setState(() => _absenceHasDocs = v),
+                    ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _absenceNoteCtrl,
+                    maxLines: 2,
+                    style: TextStyle(fontSize: 13, color: textMain),
+                    decoration: InputDecoration(
+                      hintText: AppStrings.notaPrivataHint,
+                      hintStyle: TextStyle(fontSize: 12, color: textSub),
+                      isDense: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+
+              // Time pickers — presence only
+              if (_workType == WorkType.presence) ...[
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _TimeTile(
+                        label: AppStrings.entrata,
+                        time: _entry,
+                        isDark: isDark,
+                        onTap: () async {
+                          final t = await showTimePicker(
+                            context: context,
+                            initialTime: _entry,
+                          );
+                          if (t != null) setState(() => _entry = t);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _TimeTile(
+                        label: AppStrings.uscita,
+                        time: _exit,
+                        isDark: isDark,
+                        onTap: () async {
+                          final t = await showTimePicker(
+                            context: context,
+                            initialTime: _exit,
+                          );
+                          if (t != null) setState(() => _exit = t);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+
+              if (_workType == WorkType.holiday)
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(
+                    AppStrings.suppressedHolidaySwitch,
+                    style: TextStyle(fontSize: 13, color: textMain),
+                  ),
+                  subtitle: Text(
+                    AppStrings.suppressedHolidayHint,
+                    style: TextStyle(fontSize: 11, color: textSub),
+                  ),
+                  value: _absenceKind == AbsenceKind.suppressedHoliday,
+                  onChanged: (v) => setState(
+                    () =>
+                        _absenceKind = v ? AbsenceKind.suppressedHoliday : null,
+                  ),
+                ),
+
+              if (_canRange) ...[
+                const SizedBox(height: 12),
+                _DateTile(
+                  label: AppStrings.requestUntil,
+                  date: _until,
+                  isDark: isDark,
+                  onTap: () async {
+                    final first = DateTime(_date.year, _date.month, _day + 1);
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _until != null && _until!.isAfter(first)
+                          ? _until!
+                          : first,
+                      firstDate: first,
+                      lastDate: DateTime(_date.year + 1, _date.month, _day),
+                    );
+                    if (picked != null) setState(() => _until = picked);
+                  },
+                ),
+              ],
+
+              if (_isRequest) ...[
+                const SizedBox(height: 14),
+                Text(
+                  AppStrings.requestStatusLabel,
                   style: TextStyle(fontSize: 13, color: textSub),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   children: [
-                    _UnitChip(
-                      label: AppStrings.unitaOre,
-                      selected: _absenceUnit == AbsenceUnit.hourly,
-                      onTap: () =>
-                          setState(() => _absenceUnit = AbsenceUnit.hourly),
-                    ),
-                    _UnitChip(
-                      label: AppStrings.unitaGiorni,
-                      selected: _absenceUnit == AbsenceUnit.daily,
-                      onTap: () =>
-                          setState(() => _absenceUnit = AbsenceUnit.daily),
-                    ),
-                    _UnitChip(
-                      label: AppStrings.unitaPeriodo,
-                      selected: _absenceUnit == AbsenceUnit.period,
-                      onTap: () =>
-                          setState(() => _absenceUnit = AbsenceUnit.period),
-                    ),
+                    for (final (value, label) in const [
+                      (RequestStatus.requested, AppStrings.requestRequested),
+                      (RequestStatus.approved, AppStrings.requestApproved),
+                    ])
+                      _UnitChip(
+                        label: label,
+                        selected: _requestStatus == value,
+                        onTap: () => setState(() => _requestStatus = value),
+                      ),
                   ],
                 ),
-                const SizedBox(height: 12),
-
-                if (_absenceUnit == AbsenceUnit.hourly)
-                  _TimeTile(
-                    label: AppStrings.durataLabel,
-                    time: _absenceDuration,
-                    isDark: isDark,
-                    onTap: () async {
-                      final t = await showTimePicker(
-                        context: context,
-                        initialTime: _absenceDuration,
-                      );
-                      if (t != null) setState(() => _absenceDuration = t);
-                    },
-                  ),
-
-                if (_absenceUnit == AbsenceUnit.daily)
-                  Row(
-                    children: [
-                      Text(
-                        AppStrings.giorniPrefix,
-                        style: TextStyle(fontSize: 13, color: textSub),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.remove_circle_outline, size: 20),
-                        onPressed: _absenceDays > 0.5
-                            ? () => setState(() => _absenceDays -= 0.5)
-                            : null,
-                      ),
-                      Text(
-                        _absenceDays.toStringAsFixed(
-                          _absenceDays.truncateToDouble() == _absenceDays
-                              ? 0
-                              : 1,
-                        ),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: textMain,
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.add_circle_outline, size: 20),
-                        onPressed: () => setState(() => _absenceDays += 0.5),
-                      ),
-                    ],
-                  ),
-
-                if (_absenceUnit == AbsenceUnit.period)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _DateTile(
-                          label: AppStrings.periodoDal,
-                          date: _periodStart,
-                          isDark: isDark,
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate:
-                                  _periodStart ??
-                                  DateTime(widget.year, widget.month, _day),
-                              firstDate: DateTime(widget.year - 2),
-                              lastDate: DateTime(widget.year + 2),
-                            );
-                            if (picked != null) {
-                              setState(() => _periodStart = picked);
-                            }
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _DateTile(
-                          label: AppStrings.periodoAl,
-                          date: _periodEnd,
-                          isDark: isDark,
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate:
-                                  _periodEnd ??
-                                  _periodStart ??
-                                  DateTime(widget.year, widget.month, _day),
-                              firstDate: DateTime(widget.year - 2),
-                              lastDate: DateTime(widget.year + 2),
-                            );
-                            if (picked != null) {
-                              setState(() => _periodEnd = picked);
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-
-                const SizedBox(height: 12),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(
-                    AppStrings.assenzaRiservata,
-                    style: TextStyle(fontSize: 13, color: textMain),
-                  ),
-                  subtitle: Text(
-                    AppStrings.assenzaRiservataHint,
-                    style: TextStyle(fontSize: 11, color: textSub),
-                  ),
-                  value: _absenceSensitive,
-                  onChanged: (v) => setState(() => _absenceSensitive = v),
-                ),
-                if (_absenceKind == AbsenceKind.specialistVisit ||
-                    _absenceKind == AbsenceKind.sickness)
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: Text(
-                      AppStrings.documentazionePresente,
-                      style: TextStyle(fontSize: 13, color: textMain),
-                    ),
-                    value: _absenceHasDocs,
-                    onChanged: (v) => setState(() => _absenceHasDocs = v),
-                  ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _absenceNoteCtrl,
-                  maxLines: 2,
-                  style: TextStyle(fontSize: 13, color: textMain),
-                  decoration: InputDecoration(
-                    hintText: AppStrings.notaPrivataHint,
-                    hintStyle: TextStyle(fontSize: 12, color: textSub),
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
               ],
-            ],
 
-            // Time pickers — presence only
-            if (_workType == WorkType.presence) ...[
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: _TimeTile(
-                      label: AppStrings.entrata,
-                      time: _entry,
-                      isDark: isDark,
-                      onTap: () async {
-                        final t = await showTimePicker(
-                          context: context,
-                          initialTime: _entry,
-                        );
-                        if (t != null) setState(() => _entry = t);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _TimeTile(
-                      label: AppStrings.uscita,
-                      time: _exit,
-                      isDark: isDark,
-                      onTap: () async {
-                        final t = await showTimePicker(
-                          context: context,
-                          initialTime: _exit,
-                        );
-                        if (t != null) setState(() => _exit = t);
-                      },
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 20),
+              GlassBtn(
+                label: AppStrings.saveDay,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.check_rounded, size: 18),
+                onPressed: _saving ? null : _save,
               ),
             ],
-
-            const SizedBox(height: 20),
-            GlassBtn(
-              label: AppStrings.saveDay,
-              icon: _saving
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.check_rounded, size: 18),
-              onPressed: _saving ? null : _save,
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -4370,7 +4618,7 @@ class _YearView extends ConsumerWidget {
                     builder: (_) {
                       final swYear = allEntries.values
                           .expand((m) => m.values)
-                          .where((e) => e.isRemote)
+                          .where((e) => e.isRemote && !e.isPlanned(todayId()))
                           .length;
                       if (swYear == 0) return const SizedBox.shrink();
                       return Padding(
@@ -4458,10 +4706,14 @@ class _MiniMonthGrid extends StatelessWidget {
           ? AppColors.amber600.withValues(alpha: 0.5)
           : Colors.transparent;
     }
-    if (e.isHoliday) return AppColors.amber600;
-    if (e.isLeave) return AppColors.purple600;
-    if (e.isRemote) return AppColors.blue600;
-    return AppColors.green600;
+    final color = e.isHoliday
+        ? AppColors.amber600
+        : e.isLeave
+        ? AppColors.purple600
+        : e.isRemote
+        ? AppColors.blue600
+        : AppColors.green600;
+    return e.isPlanned(todayId()) ? color.withValues(alpha: 0.45) : color;
   }
 
   @override

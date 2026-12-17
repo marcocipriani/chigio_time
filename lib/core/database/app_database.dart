@@ -44,6 +44,10 @@ class TimesheetEntries extends Table {
       boolean().withDefault(const Constant(false))();
   // ── Segments (schema v5) — JSON array of DaySegment maps ────────────────
   TextColumn get segments => text().nullable()();
+  // ── Requests and overtime split (schema v7) ─────────────────────────────
+  TextColumn get requestStatus => text().nullable()();
+  BoolColumn get overtimeSplitSet =>
+      boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {uid, dateId};
@@ -74,7 +78,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? nativeConnection());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -118,6 +122,13 @@ class AppDatabase extends _$AppDatabase {
       if (from < 6) {
         await m.database.customStatement(
           'ALTER TABLE pcm_office_locations ADD COLUMN site_id TEXT',
+        );
+      }
+      if (from < 7) {
+        const add = 'ALTER TABLE timesheet_entries ADD COLUMN';
+        await m.database.customStatement('$add request_status TEXT');
+        await m.database.customStatement(
+          '$add overtime_split_set INTEGER NOT NULL DEFAULT 0',
         );
       }
     },

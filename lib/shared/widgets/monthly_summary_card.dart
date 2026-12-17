@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/color_schemes.dart';
 import '../../core/constants/app_strings.dart';
+import '../../features/timesheet/domain/monthly_balance.dart';
 import 'glass_card.dart';
 
 /// Monthly stats card (glass style, S-19 redesign).
@@ -13,13 +14,10 @@ class MonthlySummaryCard extends StatelessWidget {
   final int year;
   final int month;
   final int totalNetMins;
-  final int totalOtMins;
+  final MonthlyOvertime overtime;
   final int totalMeal;
-  final int art9Mins;
-  final int sliMins;
-  final int sboMins;
-  final int opMins;
-  final int deficitMins;
+  final int transferCount;
+  final int transferMins;
   final int swCount;
   final int swYearCount;
   final VoidCallback? onPrevMonth;
@@ -32,13 +30,10 @@ class MonthlySummaryCard extends StatelessWidget {
     required this.year,
     required this.month,
     required this.totalNetMins,
-    required this.totalOtMins,
+    required this.overtime,
     required this.totalMeal,
-    required this.art9Mins,
-    required this.sliMins,
-    required this.sboMins,
-    required this.opMins,
-    required this.deficitMins,
+    this.transferCount = 0,
+    this.transferMins = 0,
     this.swCount = 0,
     this.swYearCount = 0,
     this.onPrevMonth,
@@ -58,6 +53,8 @@ class MonthlySummaryCard extends StatelessWidget {
         : AppColors.neutral600;
     final badgeBg = AppColors.blue600.withValues(alpha: isDark ? 0.22 : 0.10);
     final badgeFg = isDark ? AppColors.blue300 : AppColors.blue600;
+    final totalOtMins = overtime.total;
+    final deficitMins = overtime.uncovered;
 
     return GlassCard(
       radius: 28,
@@ -180,11 +177,19 @@ class MonthlySummaryCard extends StatelessWidget {
             _BreakdownRow(
               isDark: isDark,
               entries: [
-                (AppStrings.art9Label, art9Mins),
-                (AppStrings.sliLabel, sliMins),
-                (AppStrings.sboLabel, sboMins),
-                (AppStrings.opLabel, opMins),
+                (AppStrings.art9Label, overtime.split.art9),
+                (AppStrings.sliLabel, overtime.split.sli),
+                (AppStrings.sboLabel, overtime.split.sbo),
+                (AppStrings.opLabel, overtime.split.ope),
               ],
+            ),
+          ],
+
+          if (transferCount > 0) ...[
+            const SizedBox(height: 6),
+            Text(
+              AppStrings.transfersLabel(transferCount, _fmtHm(transferMins)),
+              style: TextStyle(fontSize: 11, color: textSub),
             ),
           ],
 

@@ -11,9 +11,14 @@ import '../../../app/theme/color_schemes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/chigio_quotes.dart';
 import '../../../features/profile/data/profile_repository.dart';
+import '../../../core/utils/date_utils.dart';
+import '../../../features/profile/domain/cap_period.dart';
 import '../../../features/timesheet/data/timesheet_repository.dart'
-    show monthlyTimesheetsProvider;
+    show monthlyTimesheetsProvider, timesheetsAfterProvider;
 import '../../../features/timesheet/domain/absence_consumption.dart';
+import '../../../features/timesheet/domain/absence_kind.dart';
+import '../../../features/timesheet/domain/daily_timesheet.dart';
+import '../../../features/timesheet/domain/monthly_balance.dart';
 
 String _hm(int mins) {
   final h = mins ~/ 60;
@@ -337,9 +342,29 @@ class BancaOreTile extends ConsumerWidget {
     final monthly = ref.watch(
       monthlyTimesheetsProvider((year: now.year, month: now.month)),
     );
-    final entries = monthly.asData?.value ?? [];
-    final monthSboMins = entries.fold(0, (s, e) => s + e.sboMins);
-    final monthBoeUsedMins = entries.fold(0, (s, e) => s + e.bancaOreMins);
+    final entries = monthly.asData?.value ?? const <DailyTimesheet>[];
+    final today = todayId();
+    // Il saldo del portale comprende gia' i giorni fino al suo aggiornamento:
+    // si sommano solo quelli successivi.
+    final snapshot =
+        portaleSnapshotDateId({'fetched_at': data.fetchedAt}) ?? '';
+    bool isNew(String dateId) => dateId.compareTo(snapshot) > 0;
+    final byDay = monthlyOvertime(
+      entries,
+      caps: overtimeCapsFor(
+        ref.watch(capPeriodsStreamProvider).asData?.value ?? const [],
+        profileData,
+        year: now.year,
+        month: now.month,
+      ),
+      todayId: today,
+    ).byDay;
+    final monthSboMins = byDay.entries
+        .where((e) => isNew(e.key))
+        .fold(0, (s, e) => s + e.value.sbo);
+    final monthBoeUsedMins = entries
+        .where((e) => !e.isPlanned(today) && isNew(e.dateId))
+        .fold(0, (s, e) => s + e.bancaOreMins);
 
     // AP-first deduction: available = portale base - BOE used this month.
     // SBO accumulated this month not yet reflected in portale adds to AC estimate.
@@ -618,6 +643,243 @@ class _DeltaChip extends StatelessWidget {
   );
 }
 
+// ── Totalizzatori con storico mensile ──────────────────────────────────────
+
+class TotalizzatoriHistorySection extends ConsumerStatefulWidget {
+  final Totalizzatori data;
+  final AbsenceConsumption? consumption;
+  final VoidCallback? onEdit;
+  final Future<void> Function(Map<String, dynamic>)? onChipEdit;
+  const TotalizzatoriHistorySection({
+    super.key,
+    required this.data,
+    this.consumption,
+    this.onEdit,
+    this.onChipEdit,
+  });
+
+  @override
+  ConsumerState<TotalizzatoriHistorySection> createState() =>
+      _TotalizzatoriHistorySectionState();
+}
+
+class _TotalizzatoriHistorySectionState
+    extends ConsumerState<TotalizzatoriHistorySection> {
+  /// Mese passato mostrato, null = dati correnti.
+  String? _month;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.data;
+    final currentId = portaleMonthId({
+      'periodo': d.periodo,
+      'fetched_at': d.fetchedAt,
+    });
+    final history =
+        ref.watch(portaleHistoryStreamProvider).asData?.value ?? const {};
+    final months = {...history.keys, currentId}.toList()..sort();
+    final shown = history.containsKey(_month) ? _month! : currentId;
+    final i = months.indexOf(shown);
+    final isCurrent = shown == currentId;
+    void go(int to) =>
+        setState(() => _month = months[to] == currentId ? null : months[to]);
+
+    final parts = shown.split('-');
+    final picker = months.length < 2
+        ? null
+        : Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                tooltip: AppStrings.previousMonth,
+                icon: const Icon(Icons.chevron_left_rounded),
+                onPressed: i > 0 ? () => go(i - 1) : null,
+              ),
+              Text(
+                '${AppStrings.months[int.parse(parts[1]) - 1]} ${parts[0]}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              IconButton(
+                tooltip: AppStrings.nextMonth,
+                icon: const Icon(Icons.chevron_right_rounded),
+                onPressed: i < months.length - 1 ? () => go(i + 1) : null,
+              ),
+            ],
+          );
+
+    if (!isCurrent) {
+      return TotalizzatoriSection(
+        data: Totalizzatori.fromJson(history[shown]!),
+        monthPicker: picker,
+      );
+    }
+    final snapshot =
+        portaleSnapshotDateId({'fetched_at': d.fetchedAt}) ?? todayId();
+    return TotalizzatoriSection(
+      data: d,
+      consumption: widget.consumption,
+      onEdit: widget.onEdit,
+      onChipEdit: widget.onChipEdit,
+      monthPicker: picker,
+      upcoming:
+          ref.watch(timesheetsAfterProvider(snapshot)).asData?.value ??
+          const [],
+    );
+  }
+}
+
+/// Monte ferie: quante fruite, quante gia' impegnate da richieste e quante
+/// restano davvero, con l'elenco delle prossime richieste.
+class FerieForecast extends StatelessWidget {
+  final Totalizzatori data;
+  final List<DailyTimesheet> upcoming;
+  final bool isDark;
+  const FerieForecast({
+    super.key,
+    required this.data,
+    required this.upcoming,
+    required this.isDark,
+  });
+
+  static String _dm(String dateId) =>
+      '${dateId.substring(8)}/${dateId.substring(5, 7)}';
+
+  @override
+  Widget build(BuildContext context) {
+    final snapshot =
+        portaleSnapshotDateId({'fetched_at': data.fetchedAt}) ?? todayId();
+    final (:approved, :requested) = ferieAfter(upcoming, snapshot);
+    final used = data.ferieFruitoAnnuo.round();
+    final available = data.ferieResidueTotali.round() - approved - requested;
+    final textMain = isDark
+        ? Colors.white.withValues(alpha: 0.85)
+        : AppColors.neutral900;
+    final parts = [
+      (AppStrings.ferieUsed, used, AppColors.blue600),
+      (AppStrings.ferieApproved, approved, AppColors.green600),
+      (AppStrings.ferieRequested, requested, AppColors.orange500),
+      (
+        AppStrings.ferieAvailable,
+        available,
+        isDark
+            ? Colors.white.withValues(alpha: 0.25)
+            : Colors.black.withValues(alpha: 0.15),
+      ),
+    ];
+    final today = todayId();
+    final planned = groupPlanned(upcoming.where((e) => e.isPlanned(today)));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: SizedBox(
+            height: 10,
+            child: Row(
+              children: [
+                for (final (_, days, color) in parts)
+                  if (days > 0)
+                    Expanded(
+                      flex: days,
+                      child: ColoredBox(
+                        color: color,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            for (final (label, days, color) in parts)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '$label $days',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: days < 0 ? AppColors.red700 : textMain,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        if (planned.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            AppStrings.upcomingRequests,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+              color: textMain.withValues(alpha: 0.6),
+            ),
+          ),
+          for (final g in planned)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${plannedLabel(g.first)} · '
+                      '${_dm(g.first.dateId)}'
+                      '${g.days > 1 ? '–${_dm(g.last.dateId)} (${g.days} gg)' : ''}',
+                      style: TextStyle(fontSize: 12, color: textMain),
+                    ),
+                  ),
+                  Text(
+                    g.first.isRequested
+                        ? AppStrings.requestRequested
+                        : AppStrings.requestApproved,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: g.first.isRequested
+                          ? AppColors.orange600
+                          : AppColors.green600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+String plannedLabel(DailyTimesheet e) => e.isRemote
+    ? AppStrings.smartWorkingFull
+    : e.isFerie
+    ? AppStrings.wtHoliday
+    : e.isHoliday
+    ? AppStrings.suppressedHolidaySwitch
+    : e.isLeave
+    ? AbsenceKind.labelFor(e.absenceKind)
+    : AppStrings.wtPresence;
+
 // ── Totalizzatori full-detail section ─────────────────────────────────────
 
 class TotalizzatoriSection extends StatelessWidget {
@@ -625,12 +887,21 @@ class TotalizzatoriSection extends StatelessWidget {
   final AbsenceConsumption? consumption;
   final VoidCallback? onEdit;
   final Future<void> Function(Map<String, dynamic>)? onChipEdit;
+
+  /// Giornate dopo l'aggiornamento del portale. Null su un mese passato, dove
+  /// non c'e' nulla da prevedere.
+  final List<DailyTimesheet>? upcoming;
+
+  /// Selettore del mese, sotto l'intestazione.
+  final Widget? monthPicker;
   const TotalizzatoriSection({
     super.key,
     required this.data,
     this.consumption,
     this.onEdit,
     this.onChipEdit,
+    this.upcoming,
+    this.monthPicker,
   });
 
   @override
@@ -694,6 +965,7 @@ class TotalizzatoriSection extends StatelessWidget {
               ],
             ],
           ),
+          ?monthPicker,
           const SizedBox(height: 14),
 
           // FERIE
@@ -709,6 +981,9 @@ class TotalizzatoriSection extends StatelessWidget {
                 total: '${d.ferieSpettanza.round()} gg',
                 jsonKey: 'ferie_fruito_annuo',
                 jsonKeyTotal: 'ferie_spettanza',
+                appConsumed: c == null
+                    ? null
+                    : AppStrings.appCountedDays(c.ferieDays),
               ),
               _Chip(
                 AppStrings.residualAc,
@@ -735,6 +1010,8 @@ class TotalizzatoriSection extends StatelessWidget {
               ),
             ],
           ),
+          if (upcoming != null)
+            FerieForecast(data: d, upcoming: upcoming!, isDark: isDark),
           _divider(isDark),
 
           // FESTIVITÀ SOPPRESSE

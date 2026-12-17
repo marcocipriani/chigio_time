@@ -1,5 +1,39 @@
 # Changelog
 
+## 2026-12-17 — Regole del portale, richieste future e storico totalizzatori
+
+- **fix(timesheet)** — Buoni pasto e maggior presenza seguono il portale:
+  l'assemblea matura il buono, un permesso dopo l'ultima uscita non crea
+  maggior presenza e un'uscita anticipata la scala. Vedi ADR-0020.
+- **fix(timesheet)** — La maggior presenza non finisce più tutta in banca ore:
+  si riempie prima l'Art. 9, poi la liquidata, poi la banca ore. La
+  ripartizione di un giorno si corregge dal suo dettaglio.
+- **fix(home)** — Le ore mancanti del mese non contano più festivi, ferie e
+  assenze di giornata intera. Il saldo banca ore non somma più i giorni già
+  compresi nell'aggiornamento del portale.
+- **fix(csv)** — Lo smart working importato vale l'orario dovuto, non zero.
+  Export e import conservano straordinario liquidato e banca ore maturata.
+- **fix(profilo)** — Salvare i totalizzatori non azzera più le ferie fruite nel
+  mese, ora modificabili, né i campi che il form non mostra.
+- **fix(timesheet)** — Una giornata corretta da assenza a presenza perde la
+  vecchia causale: il salvataggio in merge la lasciava sul documento.
+- **feat(timesheet)** — Segmento "Spostamento sede", con numero e durata per
+  giorno e per mese.
+- **feat(timesheet)** — Richieste future In attesa o Approvata, su un giorno o
+  su un periodo. Non contano in ore e buoni finché non sono consuntive.
+- **feat(timesheet)** — Dodici causali in più, dall'elenco dei giustificativi
+  del portale, e festività soppressa fra le ferie. La Legge 104 si registra
+  anche a ore.
+- **feat(home)** — Monte ferie diviso in fruite, approvate, in attesa e
+  disponibili, con l'elenco delle prossime richieste. Vedi ADR-0021.
+- **feat(home)** — Storico mensile dei totalizzatori.
+- **fix(functions)** — Recap settimanale e soglia straordinari usano le stesse
+  regole. Richiede il deploy delle Functions.
+- **chore(db)** — Cache Drift allo schema 7.
+- **chore(scripts)** — Rimosso `scripts/import_zucchetti.mjs`: leggeva un foglio
+  compilato a mano, con entrate virtuali e causali errate. Per importare si usa
+  il CSV a segmenti dell'app.
+
 ## 2026-08-31 — Sblocco del login, peso web e perimetro di sicurezza
 
 - **fix(auth)** — Dopo il login la Home restava sullo skeleton. Il router parte
@@ -1116,18 +1150,6 @@ in scena, pause+SW+smart-exit nel widget, header assorbito, hero blu).
   `assets/images`, lasciando intatti ZIP, asset Google, moodboard, mockup,
   background, app icon e sorgenti originali. Rigenerato `chigio-festeggia.png`
   per recuperare una versione celebrativa pulita dopo lo scontorno.
-
-## 2026-12-17 — Dati 2026 riallineati al cartellino Zucchetti
-
-- **chore(dati)** — account `marcocipriani.pcm`: scritte 243 giornate (1/1–16/12)
-  e i totalizzatori in `private/portale`, dal cartellino letto sul portale. Le
-  giornate presenti sono state sostituite, con backup locale. Verifica in
-  rilettura: buoni pasto ed extra mensili coincidono con Zucchetti, salvo
-  febbraio (1 buono: l'assemblea non matura la soglia nell'app), ottobre
-  (+52 min: permesso oltre l'orario dovuto) e 1–4 min di uscite anticipate.
-- **chore(scripts)** — rimosso `scripts/import_zucchetti.mjs`: leggeva un foglio
-  compilato a mano, con entrate virtuali e causali errate. Per importare si usa
-  il CSV a segmenti dell'app (ADR-0018).
 
 ## 2026-06-29 — Feedback aptico (vibrazioni) su alcuni tap
 

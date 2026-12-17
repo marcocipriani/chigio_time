@@ -1,4 +1,7 @@
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/date_utils.dart';
+import 'absence_consumption.dart';
+import 'absence_kind.dart';
 import 'day_segment.dart';
 
 // Work types saved in Firestore under the `workType` field.
@@ -21,6 +24,13 @@ class BoeSlot {
   static const preEntry = 'pre_entry';
   static const pause = 'pause';
   static const postExit = 'post_exit';
+}
+
+// Stato di una richiesta registrata in app. Null = giornata consuntiva, o
+// futura gia' acquisita: vale come approvata. Una richiesta respinta si elimina.
+class RequestStatus {
+  static const requested = 'requested';
+  static const approved = 'approved';
 }
 
 class DailyTimesheet {
@@ -89,6 +99,14 @@ class DailyTimesheet {
   /// leave/holiday and for legacy docs whose fields couldn't be derived.
   final List<DaySegment> segments;
 
+  /// Stato della richiesta (vedi [RequestStatus]), null se non e' una richiesta.
+  final String? requestStatus;
+
+  /// True quando [sliMins]/[sboMins] sono stati decisi dall'utente o letti dal
+  /// portale. False = ripartizione automatica (vedi `monthlyOvertime`): le
+  /// versioni precedenti scrivevano tutto l'extra in [sboMins] senza chiedere.
+  final bool overtimeSplitSet;
+
   DailyTimesheet({
     required this.dateId,
     required this.startTime,
@@ -116,11 +134,62 @@ class DailyTimesheet {
     this.personalNote,
     this.hasDocumentation = false,
     this.segments = const [],
+    this.requestStatus,
+    this.overtimeSplitSet = false,
   });
+
+  /// Giornata di smart working: orario dichiarato dalle 09:00, nessuna pausa
+  /// forzata e nessun segmento. Forma unica per Home, form e import CSV.
+  factory DailyTimesheet.remoteDay(
+    DateTime day, {
+    required int stdMins,
+    String? note,
+  }) {
+    final start = DateTime(day.year, day.month, day.day, 9);
+    return DailyTimesheet(
+      dateId: dateIdOf(day),
+      startTime: start,
+      endTime: start.add(Duration(minutes: stdMins)),
+      standardPauseMins: 0,
+      lunchPauseMins: 0,
+      netWorkedMins: stdMins,
+      extraMins: 0,
+      workType: WorkType.remote,
+      note: note,
+    );
+  }
 
   bool get isRemote => workType == WorkType.remote;
   bool get isLeave => workType == WorkType.leave;
   bool get isHoliday => workType == WorkType.holiday;
+
+  /// Ferie vere: le festivita' soppresse condividono il tipo ma hanno quota
+  /// propria (4 giorni, L. 937/77).
+  bool get isFerie => isHoliday && absenceKind != AbsenceKind.suppressedHoliday;
+
+  bool get isRequested => requestStatus == RequestStatus.requested;
+
+  /// Giornata non ancora consuntiva: futura, o richiesta mai approvata. Resta
+  /// fuori da ore, buoni pasto e contatori.
+  bool isPlanned(String todayId) =>
+      isRequested || dateId.compareTo(todayId) > 0;
+
+  /// Minuti che maturano il buono pasto: il lavorato piu' le causali che il
+  /// portale equipara al lavoro.
+  int get mealMins => segments
+      .where(
+        (s) =>
+            s.type == DaySegment.leave &&
+            AbsencePlafonds.countsForMeal(s.absenceKind),
+      )
+      .fold(netWorkedMins, (sum, s) => sum + s.durationMins);
+
+  bool earnsMeal(int thresholdMins) => mealMins >= thresholdMins;
+
+  Iterable<DaySegment> get _transfers =>
+      segments.where((s) => s.type == DaySegment.transfer);
+  int get transferCount => _transfers.length;
+  int get transferMins => _transfers.fold(0, (sum, s) => sum + s.durationMins);
 
   DailyTimesheet copyWith({
     String? dateId,
@@ -149,6 +218,8 @@ class DailyTimesheet {
     String? personalNote,
     bool? hasDocumentation,
     List<DaySegment>? segments,
+    String? requestStatus,
+    bool? overtimeSplitSet,
   }) => DailyTimesheet(
     dateId: dateId ?? this.dateId,
     startTime: startTime ?? this.startTime,
@@ -177,6 +248,8 @@ class DailyTimesheet {
     personalNote: personalNote ?? this.personalNote,
     hasDocumentation: hasDocumentation ?? this.hasDocumentation,
     segments: segments ?? this.segments,
+    requestStatus: requestStatus ?? this.requestStatus,
+    overtimeSplitSet: overtimeSplitSet ?? this.overtimeSplitSet,
   );
 
   /// Recomputes day totals from [segments]. I segmenti `work` collassano
@@ -208,12 +281,19 @@ class DailyTimesheet {
     final span = spanEnd.difference(spanStart).inMinutes;
 
     var declaredLunch = 0, shortPause = 0, leaveSum = 0, boeSum = 0;
-    var unworkedInSpan = 0, coversInSpan = 0;
+    var unworkedInSpan = 0, coversInSpan = 0, tailCover = 0;
     for (final s in segments) {
       if (s.type == DaySegment.work) continue;
       final duration = s.durationMins;
       if (duration <= 0) continue;
       final inSpan = s.overlapMins(spanStart, spanEnd);
+      if (DaySegment.coversDuty(s.type) &&
+          s.absenceKind != AbsenceKind.externalService &&
+          s.start != null &&
+          s.end != null &&
+          s.end!.isAfter(spanEnd)) {
+        tailCover += duration - inSpan;
+      }
       switch (s.type) {
         case DaySegment.lunch:
           declaredLunch += duration;
@@ -239,6 +319,14 @@ class DailyTimesheet {
     );
     final net = (effective - lunch).clamp(0, 9999).toInt();
 
+    // Una copertura dopo l'ultima uscita completa l'orario dovuto ma non
+    // produce maggior presenza: oltre il dovuto non si e' lavorato. Prima
+    // dell'entrata o dentro lo span invece si', come sul portale (ADR-0020).
+    final balance = net + leaveSum + boeSum - stdMins;
+    final extra = balance > 0
+        ? (balance - tailCover).clamp(0, balance).toInt()
+        : balance;
+
     return copyWith(
       startTime: spanStart,
       endTime: spanEnd,
@@ -247,7 +335,7 @@ class DailyTimesheet {
       lunchPauseMins: lunch,
       bancaOreMins: boeSum,
       netWorkedMins: net,
-      extraMins: net + leaveSum + boeSum - stdMins,
+      extraMins: extra,
     );
   }
 
@@ -280,21 +368,24 @@ class DailyTimesheet {
     'sboMins': sboMins,
     'workType': workType ?? WorkType.presence,
     if (note != null && note!.isNotEmpty) 'note': note,
-    if (bancaOreMins > 0) 'bancaOreMins': bancaOreMins,
-    if (boeSlot != null) 'boeSlot': boeSlot,
-    if (absenceKind != null) 'absenceKind': absenceKind,
-    if (absenceUnit != null) 'absenceUnit': absenceUnit,
-    if (absenceMins > 0) 'absenceMins': absenceMins,
-    if (absenceDays > 0) 'absenceDays': absenceDays,
-    if (periodStart != null) 'periodStart': periodStart,
-    if (periodEnd != null) 'periodEnd': periodEnd,
-    if (quotaYear != null) 'quotaYear': quotaYear,
-    if (countsAsSicknessPeriod)
-      'countsAsSicknessPeriod': countsAsSicknessPeriod,
-    if (sensitive) 'sensitive': sensitive,
+    // Sempre presenti, anche null: le scritture usano merge, e una giornata
+    // pianificata come permesso e poi lavorata terrebbe causale e consumo.
+    'bancaOreMins': bancaOreMins,
+    'boeSlot': boeSlot,
+    'absenceKind': absenceKind,
+    'absenceUnit': absenceUnit,
+    'absenceMins': absenceMins,
+    'absenceDays': absenceDays,
+    'periodStart': periodStart,
+    'periodEnd': periodEnd,
+    'quotaYear': quotaYear,
+    'countsAsSicknessPeriod': countsAsSicknessPeriod,
+    'sensitive': sensitive,
+    'hasDocumentation': hasDocumentation,
+    'requestStatus': requestStatus,
+    'overtimeSplitSet': overtimeSplitSet,
     if (personalNote != null && personalNote!.isNotEmpty)
       'personalNote': personalNote,
-    if (hasDocumentation) 'hasDocumentation': hasDocumentation,
     // Sempre presente, anche vuota: le scritture usano merge, e omettere il
     // campo lascerebbe su Firestore i segmenti della versione precedente
     // della giornata (una presenza diventata ferie li terrebbe, e i contatori
@@ -406,6 +497,8 @@ class DailyTimesheet {
       personalNote: map['personalNote'] as String?,
       hasDocumentation: map['hasDocumentation'] as bool? ?? false,
       segments: segments,
+      requestStatus: map['requestStatus'] as String?,
+      overtimeSplitSet: map['overtimeSplitSet'] as bool? ?? false,
     );
   }
 }

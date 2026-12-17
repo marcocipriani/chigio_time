@@ -81,21 +81,8 @@ class TimesheetRepository {
     final user = _auth.currentUser;
     if (user == null) throw const AuthenticationFailure();
 
-    final today = DateTime.now();
-    final dateId = todayId();
-    final start = DateTime(today.year, today.month, today.day, 9, 0);
-    final end = start.add(Duration(minutes: stdMins));
-
-    final entry = DailyTimesheet(
-      dateId: dateId,
-      startTime: start,
-      endTime: end,
-      standardPauseMins: 0,
-      lunchPauseMins: 0,
-      netWorkedMins: stdMins,
-      extraMins: 0,
-      workType: WorkType.remote,
-    );
+    final entry = DailyTimesheet.remoteDay(DateTime.now(), stdMins: stdMins);
+    final dateId = entry.dateId;
 
     final batch = _firestore.batch();
     batch.set(
@@ -181,6 +168,21 @@ class TimesheetRepository {
         .orderBy('dateId')
         .get();
     return snap.docs.map((d) => DailyTimesheet.fromMap(d.data())).toList();
+  }
+
+  /// Giornate dopo [afterDateId]: poche, perche' oltre oggi esistono solo le
+  /// richieste registrate.
+  Stream<List<DailyTimesheet>> watchAfter(String afterDateId) {
+    final user = _auth.currentUser;
+    if (user == null) return const Stream.empty();
+    return _firestore
+        .collection('users/${user.uid}/timesheets')
+        .where('dateId', isGreaterThan: afterDateId)
+        .orderBy('dateId')
+        .snapshots()
+        .map(
+          (s) => s.docs.map((d) => DailyTimesheet.fromMap(d.data())).toList(),
+        );
   }
 
   Stream<List<DailyTimesheet>> watchMonthlyTimesheets(int year, int month) {
@@ -311,6 +313,8 @@ class TimesheetRepository {
               ? null
               : jsonEncode(e.segments.map((s) => s.toMap()).toList()),
         ),
+        requestStatus: Value(e.requestStatus),
+        overtimeSplitSet: Value(e.overtimeSplitSet),
         updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
       );
 
@@ -352,6 +356,8 @@ class TimesheetRepository {
     hasDocumentation: r.hasDocumentation,
     countsAsSicknessPeriod: r.countsAsSicknessPeriod,
     segments: _segmentsFromJson(r.segments),
+    requestStatus: r.requestStatus,
+    overtimeSplitSet: r.overtimeSplitSet,
   );
 
   static List<DaySegment> _segmentsFromJson(String? json) {
@@ -379,6 +385,12 @@ TimesheetRepository timesheetRepository(Ref ref) {
     ref.watch(appDatabaseProvider),
   );
 }
+
+final timesheetsAfterProvider =
+    StreamProvider.family<List<DailyTimesheet>, String>(
+      (ref, afterDateId) =>
+          ref.watch(timesheetRepositoryProvider).watchAfter(afterDateId),
+    );
 
 final monthlyTimesheetsProvider =
     StreamProvider.family<List<DailyTimesheet>, ({int year, int month})>((
