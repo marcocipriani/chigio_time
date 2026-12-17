@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Web 2026.12.17+26
+
+- **release(web)** — Solo Firebase Hosting `main`. Porta in produzione il
+  widget Obiettivo del mese. Regole, indici e Functions non cambiano.
+
 ## 2026-12-17 — Obiettivo del mese in Home
 
 - **feat(home)** — Nuovo widget che dice quanta maggior presenza fare in media
