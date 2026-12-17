@@ -114,6 +114,7 @@ Le scelte implementative non ovvie sono nelle [ADR](../decisioni/README.md).
 | RNF-08 | `flutter analyze` e suite automatiche verdi prima del rilascio. |
 | RNF-09 | Animazioni rispettano `disableAnimations`; touch target minimi e contrasti sono coperti da test mirati. |
 | RNF-10 | Migrazioni amministrative idempotenti, dry-run per default e verificate con read-back. |
+| RNF-11 | Una selezione della barra o una scorciatoia cambia scheda senza attendere la fine di un’animazione. |
 
 ## Vincoli di dominio
 

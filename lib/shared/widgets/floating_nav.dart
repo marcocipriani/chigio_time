@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_motion.dart';
 import '../../app/theme/color_schemes.dart';
 import '../../core/constants/app_strings.dart';
+import 'app_tappable.dart';
 
 // Tab definitions ──────────────────────────────────────────────────────────
 
@@ -24,7 +25,7 @@ const _tabs = [
 // Dimensions ───────────────────────────────────────────────────────────────
 
 // Horizontal (mobile bottom pill)
-// 64 px keeps a 5-tab pill within ~360 px-wide phones (5×64 = 320 + chrome).
+// La larghezza si adatta ai telefoni stretti.
 const double _kTabW = 64.0;
 const double _kTabH = 48.0;
 
@@ -38,6 +39,7 @@ class FloatingNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
   final bool isVertical;
+  final bool inHeader;
   final bool? useBackdropFilter;
 
   /// Branch indices (into [_tabs]) to display, in order. Defaults to all
@@ -50,6 +52,7 @@ class FloatingNav extends StatelessWidget {
     required this.currentIndex,
     required this.onTap,
     this.isVertical = false,
+    this.inHeader = false,
     this.useBackdropFilter,
     this.visibleIndices,
   });
@@ -57,112 +60,64 @@ class FloatingNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final useBlur = useBackdropFilter ?? (!kIsWeb || isVertical);
-    return isVertical
-        ? _buildVertical(context, isDark, useBlur)
-        : _buildHorizontal(context, isDark, useBlur);
-  }
-
-  // ── Bottom floating pill (mobile) ─────────────────────────────────────
-
-  Widget _buildHorizontal(BuildContext context, bool isDark, bool useBlur) {
     final indices = visibleIndices ?? List.generate(_tabs.length, (i) => i);
-    final displayPos = indices
-        .indexOf(currentIndex)
-        .clamp(0, indices.length - 1);
-
+    final position = indices.indexOf(currentIndex).toDouble();
+    final count = indices.length;
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).padding.bottom + 16,
-        left: 12,
-        right: 12,
-      ),
+      padding: isVertical
+          ? const EdgeInsets.symmetric(vertical: 24, horizontal: 8)
+          : inHeader
+          ? const EdgeInsets.only(top: 4)
+          : EdgeInsets.only(
+              bottom: MediaQuery.paddingOf(context).bottom + 16,
+              left: 12,
+              right: 12,
+            ),
       child: Center(
+        heightFactor: 1,
+        widthFactor: isVertical ? 1 : null,
         child: _GlassPill(
           isDark: isDark,
-          useBackdropFilter: useBlur,
-          isVertical: false,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(end: displayPos.toDouble()),
-            duration: context.motion(300),
-            curve: Curves.easeOutCubic,
-            builder: (_, t, _) => SizedBox(
-              width: _kTabW * indices.length,
-              height: _kTabH,
-              child: Stack(
-                children: [
-                  _SlidingPill(
-                    offset: t * _kTabW,
-                    width: _kTabW,
-                    height: null,
-                    isDark: isDark,
-                  ),
-                  Row(
-                    children: List.generate(indices.length, (pos) {
-                      final i = indices[pos];
-                      return _PressableTab(
-                        tab: _tabs[i],
-                        active: currentIndex == i,
-                        isVertical: false,
-                        width: _kTabW,
-                        height: _kTabH,
-                        isDark: isDark,
-                        onTap: () => onTap(i),
-                      );
-                    }),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ── Side floating rail (desktop / wide) ──────────────────────────────
-
-  Widget _buildVertical(BuildContext context, bool isDark, bool useBlur) {
-    final indices = visibleIndices ?? List.generate(_tabs.length, (i) => i);
-    final displayPos = indices
-        .indexOf(currentIndex)
-        .clamp(0, indices.length - 1);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
-      child: _GlassPill(
-        isDark: isDark,
-        useBackdropFilter: useBlur,
-        isVertical: true,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween<double>(end: displayPos.toDouble()),
-          duration: context.motion(300),
-          curve: Curves.easeOutCubic,
-          builder: (_, t, _) => SizedBox(
-            width: _kVTabW,
-            height: _kVTabH * indices.length,
+          useBackdropFilter:
+              useBackdropFilter ?? (!kIsWeb || isVertical || inHeader),
+          isVertical: isVertical,
+          child: SizedBox(
+            width: isVertical ? _kVTabW : _kTabW * count,
+            height: isVertical
+                ? _kVTabH * count
+                : inHeader
+                ? 44
+                : _kTabH,
             child: Stack(
+              fit: StackFit.expand,
               children: [
-                _SlidingPill(
-                  offset: t * _kVTabH,
-                  width: null,
-                  height: _kVTabH,
-                  isDark: isDark,
-                  isVertical: true,
+                FractionallySizedBox(
+                  alignment: Alignment.topLeft,
+                  widthFactor: isVertical ? 1 : 1 / count,
+                  heightFactor: isVertical ? 1 / count : 1,
+                  child: AnimatedSlide(
+                    offset: isVertical
+                        ? Offset(0, position)
+                        : Offset(position, 0),
+                    duration: context.motion(200),
+                    curve: Curves.easeOutCubic,
+                    child: _SlidingPill(isDark: isDark),
+                  ),
                 ),
-                Column(
-                  children: List.generate(indices.length, (pos) {
-                    final i = indices[pos];
-                    return _PressableTab(
-                      tab: _tabs[i],
-                      active: currentIndex == i,
-                      isVertical: true,
-                      width: _kVTabW,
-                      height: _kVTabH,
-                      isDark: isDark,
-                      onTap: () => onTap(i),
-                    );
-                  }),
+                Flex(
+                  direction: isVertical ? Axis.vertical : Axis.horizontal,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final i in indices)
+                      Expanded(
+                        child: _PressableTab(
+                          tab: _tabs[i],
+                          active: currentIndex == i,
+                          isDark: isDark,
+                          onTap: () => onTap(i),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -266,145 +221,83 @@ class _GlassPill extends StatelessWidget {
 // _SlidingPill — animated highlight behind active tab ──────────────────────
 
 class _SlidingPill extends StatelessWidget {
-  final double offset;
-  final double? width; // null in vertical mode (fills horizontal)
-  final double? height; // null in horizontal mode (fills vertical)
   final bool isDark;
-  final bool isVertical;
 
-  const _SlidingPill({
-    required this.offset,
-    required this.width,
-    required this.height,
-    required this.isDark,
-    this.isVertical = false,
-  });
+  const _SlidingPill({required this.isDark});
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
-      left: isVertical ? 0 : offset,
-      top: isVertical ? offset : 0,
-      right: isVertical ? 0 : null,
-      bottom: isVertical ? null : 0,
-      width: isVertical ? null : width,
-      height: isVertical ? height : null,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [
-                    Colors.white.withValues(alpha: 0.18),
-                    Colors.white.withValues(alpha: 0.10),
-                  ]
-                : [
-                    AppColors.blue600.withValues(alpha: 0.13),
-                    AppColors.blue600.withValues(alpha: 0.07),
-                  ],
-          ),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.blue600.withValues(alpha: isDark ? 0.10 : 0.08),
-              blurRadius: 10,
-              spreadRadius: -2,
-            ),
-          ],
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? [
+                  Colors.white.withValues(alpha: 0.18),
+                  Colors.white.withValues(alpha: 0.10),
+                ]
+              : [
+                  AppColors.blue600.withValues(alpha: 0.13),
+                  AppColors.blue600.withValues(alpha: 0.07),
+                ],
         ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.blue600.withValues(alpha: isDark ? 0.10 : 0.08),
+            blurRadius: 10,
+            spreadRadius: -2,
+          ),
+        ],
       ),
     );
   }
 }
 
-// _PressableTab — tab item with scale micro-interaction ────────────────────
-
-class _PressableTab extends StatefulWidget {
+class _PressableTab extends StatelessWidget {
   final _NavTab tab;
   final bool active;
-  final bool isVertical;
-  final double width;
-  final double height;
   final bool isDark;
   final VoidCallback onTap;
 
   const _PressableTab({
     required this.tab,
     required this.active,
-    required this.isVertical,
-    required this.width,
-    required this.height,
     required this.isDark,
     required this.onTap,
   });
 
   @override
-  State<_PressableTab> createState() => _PressableTabState();
-}
-
-class _PressableTabState extends State<_PressableTab> {
-  bool _pressed = false;
-
-  @override
   Widget build(BuildContext context) {
-    final active = widget.active;
-    final isDark = widget.isDark;
-    final iconColor = active
-        ? AppColors.blue600
-        : (isDark ? Colors.white.withValues(alpha: 0.6) : AppColors.neutral600);
-
+    final color = active
+        ? (isDark ? AppColors.blue200 : AppColors.blue800)
+        : (isDark ? AppColors.neutral200 : AppColors.neutral700);
     return Semantics(
-      button: true,
       selected: active,
-      label: widget.tab.label,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTapDown: (_) => setState(() => _pressed = true),
-          onTapUp: (_) {
-            setState(() => _pressed = false);
-            widget.onTap();
-          },
-          onTapCancel: () => setState(() => _pressed = false),
-          behavior: HitTestBehavior.opaque,
-          child: AnimatedScale(
-            scale: _pressed ? 0.84 : 1.0,
-            duration: context.motion(110),
-            curve: Curves.easeOutBack,
-            child: SizedBox(
-              width: widget.width,
-              height: widget.height,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedSwitcher(
-                    duration: context.motion(200),
-                    transitionBuilder: (child, anim) => ScaleTransition(
-                      scale: anim,
-                      child: FadeTransition(opacity: anim, child: child),
-                    ),
-                    child: Icon(
-                      widget.tab.icon,
-                      key: ValueKey(active),
-                      size: 20,
-                      color: iconColor,
-                    ),
+      child: AppTappable(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(tab.icon, size: 20, color: color),
+            const SizedBox(height: 3),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  tab.label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    color: color,
                   ),
-                  const SizedBox(height: 3),
-                  AnimatedDefaultTextStyle(
-                    duration: context.motion(200),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                      color: iconColor,
-                    ),
-                    child: Text(widget.tab.label),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

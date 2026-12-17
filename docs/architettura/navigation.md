@@ -66,8 +66,13 @@ PCM con struttura o sede non canoniche.
 
 - `AppBackground`;
 - contenuto della branch corrente;
-- `FloatingNav` mobile/web;
-- navigazione adattata al layout desktop.
+- `FloatingNav` in basso sotto 800 px e in alto da 800 px, in linea con la Home.
+
+Tocco e scorciatoie chiamano subito `goBranch`. Una nuova selezione conserva
+lo stato della sezione e una seconda selezione della scheda attiva torna alla
+sua route iniziale. La barra anima solo lo spostamento dell’indicatore di
+selezione, disattivato con movimento ridotto. `GlassHeader` riserva la zona
+centrale alla barra desktop.
 
 Le voci possono essere nascoste tramite `hiddenNavViews`, ma la branch e la
 route restano stabili. Le scorciatoie desktop `1–5`, `T`, `O`, `Esc` e `?`

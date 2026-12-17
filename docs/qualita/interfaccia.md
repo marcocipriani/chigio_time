@@ -47,6 +47,21 @@ la sostituisce senza salto visivo appena l'app è pronta.
 - Liste lunghe e Home mobile usano builder o sliver.
 - Immagini decorative hanno dimensioni e cache coerenti con il punto d'uso.
 
+## Applicazione delle linee guida Apple
+
+- [Avvio](https://developer.apple.com/design/human-interface-guidelines/launching)
+  e [caricamento](https://developer.apple.com/design/human-interface-guidelines/loading).
+  Confrontare lo stesso riquadro prima e dopo il primo frame, in chiaro e in
+  scuro. Mostrare le card disponibili mentre arrivano i dati secondari.
+- [Barra delle schede](https://developer.apple.com/design/human-interface-guidelines/tab-bars).
+  Mantenere l’ordine scelto, etichette leggibili e posizione di scorrimento.
+  Un elenco vuoto deve spiegare cosa fare senza far sparire la scheda.
+- [Accessibilità](https://developer.apple.com/design/human-interface-guidelines/accessibility).
+  Verificare su dispositivo testo ingrandito fino al 200%, nomi e selezione
+  con VoiceOver, contrasto sui fondi traslucidi e movimento ridotto. Per la
+  timbratura, verificare che entrata e uscita siano utilizzabili anche senza
+  trascinamento e che resti necessaria una conferma intenzionale.
+
 ## Criterio di completamento
 
 Una modifica UI è completa quando copre almeno: happy path, loading, empty,
