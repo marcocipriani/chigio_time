@@ -24,7 +24,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.44.0 # ponytail: allineata al locale; alzarla insieme a pubspec.lock e *.g.dart
+          flutter-version: 3.50.3 # ponytail: allineata al locale; alzarla insieme a pubspec.lock e *.g.dart
           cache: true
 
       - name: flutter pub get
@@ -52,7 +52,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.44.0 # ponytail: allineata al locale; alzarla insieme a pubspec.lock e *.g.dart
+          flutter-version: 3.50.3 # ponytail: allineata al locale; alzarla insieme a pubspec.lock e *.g.dart
           cache: true
 
       - name: flutter pub get

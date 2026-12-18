@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Micro-Chigio decorativo per gli header dei widget Home: un tocco di
 /// mascotte in ogni card (posa diversa per widget).

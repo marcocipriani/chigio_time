@@ -5,7 +5,7 @@
 /// di `geolocator` in foreground.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/color_schemes.dart';

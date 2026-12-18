@@ -1,6 +1,6 @@
 import 'package:chigio_time/features/dashboard/domain/overtime_goal.dart';
 import 'package:chigio_time/features/dashboard/widgets/overtime_goal_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

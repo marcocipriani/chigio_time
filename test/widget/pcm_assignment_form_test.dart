@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:chigio_time/core/data/pcm_catalog.dart';
 import 'package:chigio_time/shared/widgets/pcm_assignment_form.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

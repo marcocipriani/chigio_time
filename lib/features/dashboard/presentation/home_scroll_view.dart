@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lista mobile o colonna destra della Home su desktop.
 class HomeScrollView extends StatelessWidget {

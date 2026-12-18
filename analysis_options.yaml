@@ -15,6 +15,12 @@ analyzer:
   # inquinano `flutter analyze` con ~130 errori di terze parti. Escludi build/.
   exclude:
     - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 linter:
   # The lint rules applied to this project can be customized in the

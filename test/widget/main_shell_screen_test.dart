@@ -2,7 +2,7 @@ import 'package:chigio_time/features/profile/data/profile_repository.dart';
 import 'package:chigio_time/shared/widgets/app_tappable.dart';
 import 'package:chigio_time/shared/widgets/floating_nav.dart';
 import 'package:chigio_time/shared/widgets/main_shell_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

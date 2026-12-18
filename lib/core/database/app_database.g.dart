@@ -2947,7 +2947,16 @@ class $$TimesheetEntriesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$TimesheetEntriesTable, TimesheetEntry>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $TimesheetEntriesTable,
+                    TimesheetEntry
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -3274,7 +3283,18 @@ class $$PcmOfficeLocationsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PcmOfficeLocationsTable, PcmOfficeLocation>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PcmOfficeLocationsTable,
+                    PcmOfficeLocation
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
