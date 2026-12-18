@@ -2,9 +2,8 @@
 
 ## Prerequisiti
 
-- Flutter 3.44 o una versione compatibile con il constraint Dart del
-  `pubspec.yaml` (`flutter --version`).
-- Dart SDK `^3.10.4`.
+- Flutter 3.50.3, la versione fissata in CI (`flutter --version`);
+  `material_ui` richiede almeno 3.47.
 - Account Firebase con progetto configurato (file
   `lib/firebase_options.dart` generato da FlutterFire CLI).
 - Per Android: JDK 17+ e Android SDK.
@@ -68,4 +67,4 @@ node scripts/check_docs.mjs
 Per il gate completo usare [Testing](./testing.md); per produzione Web usare
 [Web release](./web-release.md).
 
-_Ultima revisione: 2026-07-29._
+_Ultima revisione: 2026-12-18._

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:chigio_time/core/constants/app_strings.dart';
 import 'package:chigio_time/features/profile/presentation/widgets/notification_preferences_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

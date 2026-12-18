@@ -30,9 +30,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
-
   # State Management
   flutter_riverpod: ^3.1.0
   riverpod_annotation: ^4.0.0
@@ -52,7 +49,7 @@ dependencies:
   firebase_app_check: ^0.4.7
 
   # Navigation [cite: 37]
-  go_router: ^17.0.1
+  go_router: ^18.2.1
 
   # Local Storage & Cache [cite: 30, 31, 32]
   shared_preferences: ^2.2.3
@@ -70,12 +67,12 @@ dependencies:
 
   # UI Components & Assets
   fl_chart: ^1.1.1 # Grafici statistiche
-  flutter_slidable: ^4.0.3 # Swipe actions
-  cached_network_image: ^3.3.1 # Immagini cache
+  flutter_slidable: ^5.2.0 # Swipe actions
+  cached_network_image: ^4.1.2 # Immagini cache
   image_picker: ^1.1.2 # Foto profilo
   url_launcher: ^6.3.1 # Apre URL nel browser
   pdf: ^3.11.0 # Generazione PDF timesheet
-  printing: ^5.13.0 # Stampa e condivisione PDF
+  printing: ^6.0.0 # Stampa e condivisione PDF
   # 12 è ancora in beta (2026-07-06) ma è l'unica major con win32 ^6: serve
   # per sbloccare share_plus 13 e geolocator 14. API usata: readAsBytes().
   file_picker: ^12.0.0-beta.7 # Selezione file CSV per import
@@ -84,7 +81,8 @@ dependencies:
   flutter_launcher_icons: ^0.14.4 # Generazione icone app
   google_sign_in: ^7.2.0
   geolocator: ^14.0.3 # GPS per auto-timbratura geofencing (ADR-0004)
-  google_fonts: ^8.1.0
+  google_fonts: ^9.0.0
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:

@@ -6,7 +6,7 @@
 
 **Registro personale di presenze per il personale della Presidenza del Consiglio dei Ministri.**
 
-[![Flutter](https://img.shields.io/badge/Flutter-3.44-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.10+-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![Firebase](https://img.shields.io/badge/Firebase-Auth·Firestore·FCM-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com)
 [![Versione](https://img.shields.io/badge/versione-2026.7.22%2B22-0055A5)]()
@@ -53,7 +53,7 @@ anche su Web tramite WASM. Le decisioni non ovvie sono registrate nelle
 
 Prerequisiti:
 
-- Flutter 3.44 o compatibile con Dart `^3.10.4`;
+- Flutter 3.50 (`material_ui` richiede almeno 3.47);
 - progetto Firebase configurato;
 - JDK 17 per Android;
 - Xcode e CocoaPods per i target Apple.

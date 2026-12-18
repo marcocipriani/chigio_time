@@ -25,6 +25,16 @@ Firebase per Auth/Firestore/Storage/Messaging e Drift per la cache SQL locale.
 I provider nuovi preferiscono la generazione `@riverpod`; Drift e Riverpod
 condividono la pipeline `build_runner`.
 
+I widget Material arrivano dal pacchetto `material_ui`, pubblicato da
+flutter.dev: da Flutter 3.47 `package:flutter/material.dart` è deprecato e
+`material_ui` fornisce anche `GlobalMaterialLocalizations`, quindi
+`flutter_localizations` non è più una dipendenza diretta. Le dipendenze di
+interfaccia devono usare versioni già migrate a `material_ui`: le classi dei
+due pacchetti (`ThemeData`, `TextTheme`, `Theme`) sono distinte e un widget
+ancora su `flutter/material` non vede il tema dell'app. `fl_chart` 1.2 resta
+su `flutter/material`. I grafici in uso non leggono il tema Material;
+`CandlestickChart` lo legge e richiederebbe `MaterialUiCompatibilityBridge`.
+
 Le versioni esatte non appartengono all'ADR: `pubspec.yaml`, `pubspec.lock` e
 la toolchain locale sono le fonti correnti.
 
@@ -42,4 +52,4 @@ Vedi [Architettura](../architettura/README.md),
 [Stato](../architettura/state-management.md) e
 [Persistenza](../architettura/persistence.md).
 
-_Ultima revisione: 2026-07-29._
+_Ultima revisione: 2026-12-18._

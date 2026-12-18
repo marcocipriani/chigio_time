@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../app/theme/color_schemes.dart';
 import '../../core/constants/app_strings.dart';
 import 'glass_card.dart';

@@ -1,6 +1,6 @@
 import 'package:chigio_time/features/dashboard/widgets/home_loading_skeleton.dart';
 import 'package:chigio_time/shared/widgets/skeleton_tile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

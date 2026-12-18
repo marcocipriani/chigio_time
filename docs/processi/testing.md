@@ -77,18 +77,15 @@ Functions devono passare, poi `flutter build web` + deploy (vedi
 
 ## Versione SDK
 
-La suite è verde su **Flutter stable corrente** (3.44.8 / Dart 3.12.2 al
-2026-07-25): `flutter analyze` pulito e 276 test verdi. Il codice usa API più
-recenti della revisione registrata in `.metadata` (3.38.5): con quella
-versione `analyze` riporta 3 errori (`SizeTransition.alignment`,
-`ReorderableListView.onReorderItem`) e quattro suite non compilano. Se serve
-riprodurre una build storica, aggiornare prima `.metadata`.
+La suite è verde su **Flutter 3.50.3** (Dart 3.14.3, 2026-12-18): `flutter
+analyze` pulito, 438 test verdi e build Web riuscita. La stessa versione è
+fissata in CI (`flutter-version` in `.github/workflows/ci.yml`): con
+`channel: stable` una nuova SDK può ignorare il `pubspec.lock`, aggiornare
+riverpod e rompere i `*.g.dart` committati. Per cambiare SDK aggiornare
+insieme la versione in CI, `pubspec.lock` e i file generati.
 
-La CI fissa Flutter **3.44.0** (`flutter-version` in `.github/workflows/ci.yml`).
-Con `channel: stable` prendeva l'ultima stable: da 3.50 `pub get` ignora il
-`pubspec.lock`, aggiorna riverpod e rompe i `*.g.dart` committati. Per passare
-a una nuova SDK aggiornare insieme la versione in CI, `pubspec.lock` e i file
-generati.
+Il codice usa API più recenti della revisione registrata in `.metadata`
+(3.38.5). Se serve riprodurre una build storica, aggiornare prima `.metadata`.
 
 ## Limiti noti
 
@@ -117,5 +114,4 @@ del reminder. Distribuire insieme rules, indice e Functions:
 firebase deploy --only firestore:rules,firestore:indexes,functions
 ```
 
-_Ultima revisione: 2026-07-29 — CI, logging/failure tipizzate, test recenti e
-gate documentazione consolidati._
+_Ultima revisione: 2026-12-18 — Flutter 3.50.3 e `material_ui`._

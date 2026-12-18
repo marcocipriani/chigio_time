@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Full glass card — gc() equivalent from the design.
 /// [radius] defaults to 28, [padding] defaults to 20.

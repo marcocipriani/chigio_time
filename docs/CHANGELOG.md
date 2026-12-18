@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-18 — Flutter 3.50 e material_ui
+
+- **chore(deps)** — Flutter 3.50.3 in locale e in CI. I 71 file che importavano
+  `package:flutter/material.dart` ora importano `material_ui`. Anche
+  `GlobalMaterialLocalizations` viene da lì, quindi `flutter_localizations`
+  non è più una dipendenza diretta.
+- **chore(deps)** — Passano a versioni migrate a `material_ui`: `go_router`
+  18, `flutter_slidable` 5, `cached_network_image` 4, `printing` 6 e
+  `google_fonts` 9. Le loro note di rilascio riportano come breaking change
+  solo la migrazione e la SDK minima. Con `google_fonts` 8 il tema non
+  compilava: restituisce il `TextTheme` di `flutter/material`, una classe
+  diversa.
+- **chore** — Rigenerati i `*.g.dart` per riverpod 3.5 e i registrant dei
+  plugin macOS/Windows. `pub get` aggiunge da solo le cartelle di piattaforma
+  alle esclusioni di `analysis_options.yaml`.
+
 ## 2026-12-18 — CI su Flutter fissato
 
 - **ci** — La CI usa Flutter 3.44.0 invece dell'ultima stable. Su 3.50.3
