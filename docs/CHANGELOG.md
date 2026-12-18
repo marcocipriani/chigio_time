@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Web 2026.12.18+27
+
+- **release(web)** — Solo Firebase Hosting `main`. Porta in produzione la
+  migrazione a Flutter 3.50.3 e `material_ui`. Regole, indici e Functions non
+  cambiano.
+
 ## 2026-12-18 — Flutter 3.50 e material_ui
 
 - **chore(deps)** — Flutter 3.50.3 in locale e in CI. I 71 file che importavano
