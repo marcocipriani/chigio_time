@@ -6,6 +6,8 @@
   `pub get` ricalcolava 38 dipendenze ignorando `pubspec.lock`: `flutter
   analyze` falliva su `invalid_override` nei provider generati e il controllo
   dei file generati trovava differenze. La CI era rossa dal 2026-08-31.
+- **ci** — `actions/checkout` passa a v5, che gira su Node 24: la v4 su Node 20
+  generava l'avviso di deprecazione.
 
 ## 2026-12-17 — Web 2026.12.17+26
 
