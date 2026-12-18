@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — CI su Flutter fissato
+
+- **ci** — La CI usa Flutter 3.44.0 invece dell'ultima stable. Su 3.50.3
+  `pub get` ricalcolava 38 dipendenze ignorando `pubspec.lock`: `flutter
+  analyze` falliva su `invalid_override` nei provider generati e il controllo
+  dei file generati trovava differenze. La CI era rossa dal 2026-08-31.
+
 ## 2026-12-17 — Web 2026.12.17+26
 
 - **release(web)** — Solo Firebase Hosting `main`. Porta in produzione il

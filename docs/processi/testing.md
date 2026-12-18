@@ -84,6 +84,12 @@ versione `analyze` riporta 3 errori (`SizeTransition.alignment`,
 `ReorderableListView.onReorderItem`) e quattro suite non compilano. Se serve
 riprodurre una build storica, aggiornare prima `.metadata`.
 
+La CI fissa Flutter **3.44.0** (`flutter-version` in `.github/workflows/ci.yml`).
+Con `channel: stable` prendeva l'ultima stable: da 3.50 `pub get` ignora il
+`pubspec.lock`, aggiorna riverpod e rompe i `*.g.dart` committati. Per passare
+a una nuova SDK aggiornare insieme la versione in CI, `pubspec.lock` e i file
+generati.
+
 ## Limiti noti
 
 - **Niente test sull'emulatore Firestore** (manca `firebase_rules_unit_testing`):
