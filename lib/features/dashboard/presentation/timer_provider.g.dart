@@ -40,7 +40,7 @@ final class WorkTimerProvider extends $NotifierProvider<WorkTimer, TimerState> {
   }
 }
 
-String _$workTimerHash() => r'a0eb3de2ec92e08594b48548ece450b2834c0ef3';
+String _$workTimerHash() => r'0d330459cd36c4c225518b379cbb2715b263ae4e';
 
 abstract class _$WorkTimer extends $Notifier<TimerState> {
   TimerState build();
