@@ -94,6 +94,7 @@ Le versioni esatte sono in `pubspec.yaml` e nei lockfile.
 | Categoria | Tecnologia |
 |---|---|
 | Client | Flutter 3 / Dart 3 |
+| Widget Material | `material_ui` (non `package:flutter/material.dart`, deprecato da Flutter 3.47) |
 | Stato | Riverpod 3 |
 | Navigazione | go_router |
 | Backend | Firebase Auth, Firestore, Storage, Messaging, Functions |
@@ -109,4 +110,4 @@ Le versioni esatte sono in `pubspec.yaml` e nei lockfile.
 - [Sicurezza](./sicurezza.md)
 - [Decisioni architetturali](../decisioni/README.md)
 
-_Ultima revisione: 2026-07-29._
+_Ultima revisione: 2026-12-22 — widget Material da `material_ui`._

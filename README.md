@@ -9,7 +9,7 @@
 [![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.10+-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![Firebase](https://img.shields.io/badge/Firebase-Auth·Firestore·FCM-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com)
-[![Versione](https://img.shields.io/badge/versione-2026.7.22%2B22-0055A5)]()
+[![Versione](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarcocipriani%2Fchigio_time%2Fmain%2Fpubspec.yaml&query=%24.version&label=versione&color=0055A5)](pubspec.yaml)
 
 [Apri l’app Web](https://chigiotime.web.app) ·
 [Guida utente](docs/panoramica/guida-utente.md) ·

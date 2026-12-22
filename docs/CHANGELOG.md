@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-22 — Allineamento documentazione e repository
+
+- **docs** — Il badge versione del README legge `version` da `pubspec.yaml`
+  su `main`: era fermo a `2026.7.22+22`.
+- **docs(architettura)** — La tabella dello stack indica `material_ui` come
+  fonte dei widget Material, in linea con ADR-0001.
+- **chore(github)** — Descrizione, homepage e topic del repository GitHub
+  impostati.
+
 ## 2026-12-18 — Web 2026.12.18+27
 
 - **release(web)** — Solo Firebase Hosting `main`. Porta in produzione la
