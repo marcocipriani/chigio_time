@@ -46,6 +46,7 @@ class TimerState {
   final int exitNotifMins;
   final DateTime currentTime;
   final DailyTimesheet? lastCompletedShift;
+  final bool pendingSync;
 
   /// Pause gia' chiuse del turno, come segmenti pronti da salvare.
   final List<DaySegment> closedPauses;
@@ -65,6 +66,7 @@ class TimerState {
     this.exitNotifMins = 15,
     required this.currentTime,
     this.lastCompletedShift,
+    this.pendingSync = false,
     this.closedPauses = const [],
     this.currentLeaveKind,
   });
@@ -83,6 +85,7 @@ class TimerState {
     int? exitNotifMins,
     DateTime? currentTime,
     DailyTimesheet? lastCompletedShift,
+    bool? pendingSync,
     Object? completedShiftOrNull = _sentinel,
     List<DaySegment>? closedPauses,
     String? currentLeaveKind,
@@ -104,6 +107,7 @@ class TimerState {
       standardWorkMins: standardWorkMins ?? this.standardWorkMins,
       exitNotifMins: exitNotifMins ?? this.exitNotifMins,
       currentTime: currentTime ?? this.currentTime,
+      pendingSync: pendingSync ?? this.pendingSync,
       lastCompletedShift: completedShiftOrNull != _sentinel
           ? completedShiftOrNull as DailyTimesheet?
           : (lastCompletedShift ?? this.lastCompletedShift),
@@ -314,6 +318,7 @@ class TimerHeroSnapshot {
     if (identical(this, other)) return true;
     return other is TimerHeroSnapshot &&
         other.state.status == state.status &&
+        other.state.pendingSync == state.pendingSync &&
         other.state.startTime == state.startTime &&
         other.state.currentPauseStart == state.currentPauseStart &&
         other.state.currentPauseType == state.currentPauseType &&
@@ -332,6 +337,7 @@ class TimerHeroSnapshot {
   @override
   int get hashCode => Object.hash(
     state.status,
+    state.pendingSync,
     state.startTime,
     state.currentPauseStart,
     state.currentPauseType,
@@ -689,33 +695,43 @@ Future<void> _saveTimerState(
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final today = todayId();
-  await prefs.setString(_kDate, today);
-  await prefs.setString(_kStatus, s.status.name);
+  Future<void> write(Future<bool> operation) async {
+    if (!await operation) {
+      throw StateError('Salvataggio locale del turno non riuscito');
+    }
+  }
+
+  await write(prefs.setString(_kDate, today));
+  await write(prefs.setString(_kStatus, s.status.name));
   if (s.startTime != null) {
-    await prefs.setString(_kStart, s.startTime!.toIso8601String());
+    await write(prefs.setString(_kStart, s.startTime!.toIso8601String()));
   } else {
-    await prefs.remove(_kStart);
+    await write(prefs.remove(_kStart));
   }
-  await prefs.setInt(_kStdPause, s.totalStandardPauseMins);
-  await prefs.setInt(_kLeavePause, s.totalLeavePauseMins);
-  await prefs.setInt(_kLunchPause, s.totalLunchPauseMins);
+  await write(prefs.setInt(_kStdPause, s.totalStandardPauseMins));
+  await write(prefs.setInt(_kLeavePause, s.totalLeavePauseMins));
+  await write(prefs.setInt(_kLunchPause, s.totalLunchPauseMins));
   if (s.currentPauseStart != null) {
-    await prefs.setString(_kPauseStart, s.currentPauseStart!.toIso8601String());
+    await write(
+      prefs.setString(_kPauseStart, s.currentPauseStart!.toIso8601String()),
+    );
   } else {
-    await prefs.remove(_kPauseStart);
+    await write(prefs.remove(_kPauseStart));
   }
-  await prefs.setString(_kPauseType, s.currentPauseType.name);
-  await prefs.setString(
-    _kClosedPauses,
-    jsonEncode(s.closedPauses.map((seg) => seg.toMap()).toList()),
+  await write(prefs.setString(_kPauseType, s.currentPauseType.name));
+  await write(
+    prefs.setString(
+      _kClosedPauses,
+      jsonEncode(s.closedPauses.map((seg) => seg.toMap()).toList()),
+    ),
   );
   if (s.currentLeaveKind != null) {
-    await prefs.setString(_kLeaveKind, s.currentLeaveKind!);
+    await write(prefs.setString(_kLeaveKind, s.currentLeaveKind!));
   } else {
-    await prefs.remove(_kLeaveKind);
+    await write(prefs.remove(_kLeaveKind));
   }
-  await prefs.setBool(_kPendingRemoteSync, pendingRemoteSync);
-  await prefs.remove(_kClearPending);
+  await write(prefs.setBool(_kPendingRemoteSync, pendingRemoteSync));
+  await write(prefs.remove(_kClearPending));
 }
 
 Future<bool> _hasPendingRemoteTimerSync() async {
@@ -806,6 +822,7 @@ Future<TimerState?> loadTimerState() async {
 
   return TimerState(
     status: status,
+    pendingSync: prefs.getBool(_kPendingRemoteSync) ?? false,
     startTime: DateTime.parse(startStr),
     currentPauseStart: pauseStartStr != null
         ? DateTime.parse(pauseStartStr)
@@ -900,13 +917,11 @@ class WorkTimer extends _$WorkTimer {
   /// Persiste prima il marker locale, poi avvia il sync remoto. In questo modo
   /// un reload offline distingue una transizione ancora non confermata da
   /// prefs stale già sincronizzate in passato.
-  void _persistAndSyncRemote() {
+  Future<void> _persistAndSyncRemote() async {
     final s = state;
     if (s.startTime == null) return;
-    _saveTimerState(
-      s,
-      pendingRemoteSync: true,
-    ).then((_) => _remoteRepo.save(_remoteData(s))).ignore();
+    await _saveTimerState(s, pendingRemoteSync: true);
+    if (ref.mounted) _remoteRepo.save(_remoteData(s)).ignore();
   }
 
   void _updateRemoteReminder() {
@@ -961,7 +976,7 @@ class WorkTimer extends _$WorkTimer {
     }
     state = result.state;
     if (result.shouldSyncRemote) {
-      _persistAndSyncRemote();
+      _persistAndSyncRemote().ignore();
     }
   }
 
@@ -1019,35 +1034,48 @@ class WorkTimer extends _$WorkTimer {
     ref.read(profileRepositoryProvider).updateCurrentStatus(status).ignore();
   }
 
-  void startTurn(DateTime time) {
+  Future<bool> startTurn(DateTime time) async {
+    if (state.status != WorkState.notStarted) return false;
     _remoteHandshake.markLocalMutation();
     state = state.copyWith(
+      pendingSync: true,
       status: WorkState.working,
       startTime: time,
       completedShiftOrNull: null,
     );
-    _persistAndSyncRemote();
-    _publishStatus('working');
+    await _persistAndSyncRemote();
+    if (ref.mounted) _publishStatus('working');
+    return ref.mounted;
   }
 
-  void startPause(PauseType type, DateTime time, {String? absenceKind}) {
+  Future<bool> startPause(
+    PauseType type,
+    DateTime time, {
+    String? absenceKind,
+  }) async {
+    if (state.status != WorkState.working) return false;
     _remoteHandshake.markLocalMutation();
     state = state.copyWith(
+      pendingSync: true,
       status: WorkState.paused,
       currentPauseType: type,
       currentPauseStart: time,
       leaveKindOrNull: absenceKind,
     );
-    _persistAndSyncRemote();
-    _publishStatus('paused');
+    await _persistAndSyncRemote();
+    if (ref.mounted) _publishStatus('paused');
+    return ref.mounted;
   }
 
-  void endPause(DateTime time) {
-    if (state.currentPauseStart == null) return;
+  Future<bool> endPause(DateTime time) async {
+    if (state.status != WorkState.paused || state.currentPauseStart == null) {
+      return false;
+    }
     _remoteHandshake.markLocalMutation();
-    state = state.withPauseClosed(time);
-    _persistAndSyncRemote();
-    _publishStatus('working');
+    state = state.withPauseClosed(time).copyWith(pendingSync: true);
+    await _persistAndSyncRemote();
+    if (ref.mounted) _publishStatus('working');
+    return ref.mounted;
   }
 
   /// Deficit scoperto in minuti per una data uscita, 0 se non ce n'e'. Serve

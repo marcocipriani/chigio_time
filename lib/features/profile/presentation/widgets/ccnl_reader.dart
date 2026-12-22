@@ -8,6 +8,7 @@
 library;
 
 import 'dart:ui';
+import 'package:chigio_time/app/theme/app_motion.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -474,14 +475,14 @@ class _CcnlReaderSheetState extends State<_CcnlReaderSheet> {
           isDark: widget.isDark,
           onSelect: (article) {
             Navigator.pop(context);
-            Future<void>.delayed(const Duration(milliseconds: 80), () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
               if (!mounted) return;
               final articleContext = article.key.currentContext;
               if (articleContext == null) return;
               if (!articleContext.mounted) return;
               Scrollable.ensureVisible(
                 articleContext,
-                duration: const Duration(milliseconds: 360),
+                duration: context.motion(180),
                 curve: Curves.easeOutCubic,
                 alignment: 0.04,
               );
@@ -689,7 +690,7 @@ class _CcnlDocSwitch extends StatelessWidget {
               onTap: () => onSelect(i),
               borderRadius: BorderRadius.circular(14),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: context.motion(140),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 10,

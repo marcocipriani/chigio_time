@@ -1,3 +1,4 @@
+import '../../../app/theme/app_motion.dart';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -199,48 +200,58 @@ class _RouteCardShell extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _formatMinutes(estimate.minutes),
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w900,
-                          height: 1,
-                          color: estimate.isLongRange
-                              ? AppColors.orange600
-                              : AppColors.blue600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${estimate.distanceKm.toStringAsFixed(estimate.distanceKm < 10 ? 1 : 0)} km stimati',
-                        style: TextStyle(fontSize: 11, color: textSub),
-                      ),
-                      if (estimate.institutionalMins != null) ...[
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.verified_outlined,
-                              size: 11,
-                              color: AppColors.green600,
+                  child: AnimatedSize(
+                    duration: context.motion(180),
+                    alignment: Alignment.topLeft,
+                    child: MotionSwap(
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                        key: ValueKey((from.id, to.id, mode)),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _formatMinutes(estimate.minutes),
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w900,
+                              height: 1,
+                              color: estimate.isLongRange
+                                  ? AppColors.orange600
+                                  : AppColors.blue600,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${estimate.institutionalMins} min istituzionali',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.green600,
-                              ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${estimate.distanceKm.toStringAsFixed(estimate.distanceKm < 10 ? 1 : 0)} km stimati',
+                            style: TextStyle(fontSize: 11, color: textSub),
+                          ),
+                          if (estimate.institutionalMins != null) ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.verified_outlined,
+                                  size: 11,
+                                  color: AppColors.green600,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${estimate.institutionalMins} min istituzionali',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.green600,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
-                        ),
-                      ],
-                    ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
                 OutlinedButton.icon(

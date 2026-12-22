@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../core/utils/haptics.dart';
 import 'theme/app_theme.dart';
 import 'routes/app_router.dart';
 import '../shared/providers/global_providers.dart';
@@ -131,7 +132,10 @@ class _ChigioTimeAppState extends ConsumerState<ChigioTimeApp> {
       darkTheme: AppTheme.darkTheme,
       themeMode: currentThemeMode,
       routerConfig: ref.watch(appRouterProvider),
-      builder: (context, child) => AppBackground(child: child!),
+      builder: (context, child) => Haptics(
+        preferences: ref.watch(sharedPreferencesProvider),
+        child: AppBackground(child: child!),
+      ),
     );
   }
 }

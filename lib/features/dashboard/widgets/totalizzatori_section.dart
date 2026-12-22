@@ -1,3 +1,4 @@
+import 'package:chigio_time/app/theme/app_motion.dart';
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -2218,7 +2219,7 @@ class _CounterEditSheetState extends State<_CounterEditSheet> {
                     (i) => GestureDetector(
                       onTap: () => setState(() => _colorIndex = i),
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
+                        duration: context.motion(140),
                         margin: const EdgeInsets.only(right: 8),
                         width: 28,
                         height: 28,

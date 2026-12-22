@@ -1,3 +1,4 @@
+import 'package:chigio_time/app/theme/app_motion.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_strings.dart';
@@ -11,62 +12,21 @@ class ChigioScreen extends StatefulWidget {
   State<ChigioScreen> createState() => _ChigioScreenState();
 }
 
-class _ChigioScreenState extends State<ChigioScreen>
-    with SingleTickerProviderStateMixin {
+class _ChigioScreenState extends State<ChigioScreen> {
   int _index = 0;
-  late AnimationController _bounceCtrl;
-  late Animation<double> _bounceAnim;
-
   static const _images = AppStrings.chigioImages;
   static const _labels = AppStrings.chigioLabels;
 
-  @override
-  void initState() {
-    super.initState();
-    _bounceCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 320),
-    );
-    _bounceAnim = TweenSequence([
-      TweenSequenceItem(
-        tween: Tween<double>(
-          begin: 1.0,
-          end: 1.14,
-        ).chain(CurveTween(curve: Curves.easeOut)),
-        weight: 40,
-      ),
-      TweenSequenceItem(
-        tween: Tween<double>(
-          begin: 1.14,
-          end: 0.92,
-        ).chain(CurveTween(curve: Curves.easeInOut)),
-        weight: 30,
-      ),
-      TweenSequenceItem(
-        tween: Tween<double>(
-          begin: 0.92,
-          end: 1.0,
-        ).chain(CurveTween(curve: Curves.easeOut)),
-        weight: 30,
-      ),
-    ]).animate(_bounceCtrl);
+  int _requested = 0;
+
+  Future<void> _change(int delta) async {
+    final next = _requested = (_requested + delta) % _images.length;
+    await precacheImage(AssetImage(_images[next]), context, onError: (_, _) {});
+    if (mounted && _requested == next) setState(() => _index = next);
   }
 
-  @override
-  void dispose() {
-    _bounceCtrl.dispose();
-    super.dispose();
-  }
-
-  void _next() {
-    _bounceCtrl.forward(from: 0.0);
-    setState(() => _index = (_index + 1) % _images.length);
-  }
-
-  void _prev() {
-    _bounceCtrl.forward(from: 0.0);
-    setState(() => _index = (_index - 1 + _images.length) % _images.length);
-  }
+  void _next() => _change(1);
+  void _prev() => _change(-1);
 
   @override
   Widget build(BuildContext context) {
@@ -137,38 +97,23 @@ class _ChigioScreenState extends State<ChigioScreen>
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    ScaleTransition(
-                      scale: _bounceAnim,
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
-                        transitionBuilder: (child, anim) => FadeTransition(
-                          opacity: anim,
-                          child: ScaleTransition(
-                            scale: anim.drive(
-                              Tween(
-                                begin: 0.88,
-                                end: 1.0,
-                              ).chain(CurveTween(curve: Curves.easeOut)),
-                            ),
-                            child: child,
-                          ),
-                        ),
-                        child: Image.asset(
-                          _images[_index],
-                          key: ValueKey(_index),
-                          height: 240,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => Icon(
-                            Icons.flutter_dash_rounded,
-                            size: 160,
-                            color: AppColors.blue600.withValues(alpha: 0.6),
-                          ),
+                    MotionSwap(
+                      ms: 150,
+                      child: Image.asset(
+                        _images[_index],
+                        key: ValueKey(_index),
+                        height: 240,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.flutter_dash_rounded,
+                          size: 160,
+                          color: AppColors.blue600.withValues(alpha: 0.6),
                         ),
                       ),
                     ),
                     const SizedBox(height: 20),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
+                    MotionSwap(
+                      ms: 150,
                       child: Text(
                         _labels[_index],
                         key: ValueKey(_index),
@@ -198,7 +143,7 @@ class _ChigioScreenState extends State<ChigioScreen>
                 children: List.generate(_images.length, (i) {
                   final active = i == _index;
                   return AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
+                    duration: context.motion(140),
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     width: active ? 18 : 6,
                     height: 6,

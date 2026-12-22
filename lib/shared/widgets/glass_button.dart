@@ -97,7 +97,6 @@ class GlassBtn extends StatelessWidget {
     return AppTappable(
       onTap: onPressed,
       semanticLabel: label,
-      pressedScale: 0.97,
       borderRadius: BorderRadius.circular(22),
       child: Container(
         width: fullWidth ? double.infinity : null,

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/app_constants.dart';
 import '../../app/theme/color_schemes.dart';
-import '../../core/utils/haptics.dart';
 import '../../core/constants/app_strings.dart';
 import '../../features/profile/data/profile_repository.dart';
 import 'floating_nav.dart';
@@ -40,7 +39,6 @@ class MainShellScreen extends ConsumerWidget {
 
   void _switchBranch(int i) {
     final reselected = i == navigationShell.currentIndex;
-    if (!reselected) Haptics.selection();
     navigationShell.goBranch(i, initialLocation: reselected);
   }
 

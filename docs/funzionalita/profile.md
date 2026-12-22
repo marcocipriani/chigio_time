@@ -101,6 +101,7 @@ Chip: Ruolo / Comando / Altro. Al cambio tipo imposta valori default:
 | Voce | Azione |
 |---|---|
 | Tema 🎨 | Picker 4 stati: ☀️ Chiaro / 🌙 Scuro / 📱 Sistema / ⏰ Auto (dark 18:00–06:00) |
+| Feedback aptico 📳 | Switch locale (`chigio_haptics`, default attivo): spegne le conferme tattili dell'app, non quelle di sistema |
 | Lingua 🌐 | Toggle 🇮🇹 / 🇬🇧 |
 | Dati portale PA 🏦 | `showPortaleEdit` — form ~30 campi totalizzatori |
 | Widget contatori 📊 | `showCountersCustomizer` — scelta voci e barre avanzamento |
@@ -288,5 +289,4 @@ Restano nello screen le sezioni che dipendono da Riverpod, dal router e dai
 dati del profilo (editor dei campi, pannelli widget/privacy/statistiche,
 `ProfileEditScreen`, `StoricoInquadramentiPage`).
 
-_Ultima revisione: 2026-07-25 — split di `profile_screen.dart` in moduli
-`presentation/widgets/`._
+_Ultima revisione: 2026-12-22 — interruttore Feedback aptico._

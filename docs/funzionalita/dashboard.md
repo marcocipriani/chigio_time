@@ -115,11 +115,13 @@ Tap sulla mascotte → `/chigio`.
 - **Tasto entrata slide-to-confirm** (`_SlideButton`, icona badge): trascina
   il pomello fino a fine corsa (≥90%) per timbrare con l'**ora corrente**.
   **Long-press** sul tasto → time picker → timbra con l'orario scelto.
-  Feedback: tick aptici a ogni quarto di corsa, pomello che scala durante il
-  drag, `heavyImpact` alla conferma, pomello a fine corsa con **spinner**
-  finché il salvataggio è in volo. A riposo il pomello fa un **bounce
-  periodico verso destra** (~ogni 2.6s, rientro elastico) che invita allo
-  swipe. Nessuno snackbar: il cambio di fase (animato) è il feedback.
+  Feedback: oltre il 90% della corsa l'etichetta diventa **Rilascia**; il
+  pomello resta a fine corsa con **spinner** finché il salvataggio locale è
+  in volo. Un solo impulso leggero quando il turno è salvato, nessuno durante
+  il trascinamento, su annullamento o su errore (SnackBar). All'apertura il
+  pomello fa un solo invito verso destra (360 ms), assente con Riduci
+  movimento. Finché il server non conferma compare **Da sincronizzare**.
+  Vedi [Microanimazioni e feedback aptico](../qualita/microanimazioni-e-aptica.md).
 - Bottone **Smart Working** sotto il tasto (stile hero, stessa logica
   `saveRemoteWorkDay`).
 

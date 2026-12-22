@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-22 — Microanimazioni e feedback aptico
+
+- **feat(ui)** — Applicato il [piano](./qualita/microanimazioni-e-aptica.md):
+  un solo impulso leggero per comando riuscito avviato da un tocco, nessuno su
+  cambio scheda, menu, tick, errori, mouse, tastiera o echi remoti.
+- **feat(profile)** — Interruttore locale **Feedback aptico**
+  (`chigio_haptics`, default attivo).
+- **feat(home)** — Cursore di timbratura con “Rilascia” oltre il 90%,
+  conferma dopo il salvataggio locale ed etichetta “Da sincronizzare” finché
+  il server non conferma. `TimerState.pendingSync` e transizioni che
+  restituiscono `Future<bool>`.
+- **feat(timesheet)** — Il salvataggio di un periodo si ferma al primo errore
+  e riassume salvate, già presenti e fallite.
+- **feat(ui)** — `MotionSwap` e `context.motion` sostituiscono le durate fisse;
+  “Riduci movimento” ferma scale, inviti e dissolvenze.
+
 ## 2026-12-22 — Allineamento documentazione e repository
 
 - **docs** — Il badge versione del README legge `version` da `pubspec.yaml`

@@ -96,6 +96,7 @@ class FloatingNav extends StatelessWidget {
                   widthFactor: isVertical ? 1 : 1 / count,
                   heightFactor: isVertical ? 1 / count : 1,
                   child: AnimatedSlide(
+                    key: ValueKey(context.reduceMotion),
                     offset: isVertical
                         ? Offset(0, position)
                         : Offset(position, 0),

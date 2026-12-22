@@ -385,6 +385,7 @@ class StatsScreen extends ConsumerWidget {
                             );
                           }),
                         ),
+                        duration: Duration.zero,
                       ),
                     ),
                   ),
@@ -500,6 +501,7 @@ class StatsScreen extends ConsumerWidget {
                             );
                           }),
                         ),
+                        duration: Duration.zero,
                       ),
                     ),
                   ),
@@ -662,6 +664,7 @@ class StatsScreen extends ConsumerWidget {
                             );
                           }),
                         ),
+                        duration: Duration.zero,
                       ),
                     ),
                   ),
@@ -969,6 +972,7 @@ class _SauHistoryChart extends StatelessWidget {
           );
         }),
       ),
+      duration: Duration.zero,
     );
   }
 }

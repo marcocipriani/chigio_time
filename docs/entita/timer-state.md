@@ -28,6 +28,7 @@ class TimerState {
   final int exitNotifMins;            // minuti prima uscita prevista; 0 = off
   final DateTime currentTime;         // tick ogni 1 secondo
   final DailyTimesheet? lastCompletedShift; // popolato dopo endTurn()
+  final bool pendingSync;             // true finché manca l'echo del server
 }
 ```
 
@@ -158,4 +159,10 @@ lo stato ritentabile.
 > Nota CCNL 2026-06-06: nel CCNL PCM 2016-2018 i permessi brevi sono Art. 35;
 > la label "Art.9" resta per compatibilita' app/portale fino a refactor.
 
-_Ultima revisione: 2026-07-19 — recovery pre-delete e generation comune._
+`pendingSync` rispecchia `timer_pendingRemoteSync` nello stato e fa comparire
+“Da sincronizzare” nell'hero. `startTurn`, `startPause` ed `endPause`
+restituiscono `Future<bool>`: `true` solo se la transizione era ammessa dallo
+stato corrente e il salvataggio locale è riuscito. Un salvataggio locale
+fallito solleva un errore.
+
+_Ultima revisione: 2026-12-22 — `pendingSync` ed esito delle transizioni._

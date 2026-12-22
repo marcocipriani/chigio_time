@@ -140,7 +140,9 @@ Campi principali:
    che non scala il monte ferie.
 8. **Fino al** — solo creando ferie, smart working o permessi a giornate:
    salva una giornata per ogni giorno lavorativo. Le date già registrate non
-   vengono toccate e una SnackBar dice quante sono.
+   vengono toccate. La SnackBar riassume “N salvate · N già presenti · N
+   fallite”; al primo errore il salvataggio si ferma e il foglio resta aperto
+   con il giorno fallito e le giornate non tentate.
 9. **Stato richiesta** — In attesa / Approvata, sulle date future o su una
    richiesta ancora in attesa. Una richiesta respinta si elimina.
 10. Pulsante "Salva giornata".
@@ -290,4 +292,4 @@ riservate. `quotaYear` viene convertito fra `double?` Drift e `int?` dominio.
 - Stessa visualizzazione prevista in vista Settimana e dettaglio giornaliero.
 - Salvata via `TimesheetRepository.saveNote(dateId, note)` dalla Dashboard.
 
-_Ultima revisione: 2026-12-17 — regole del portale, richieste e spostamenti._
+_Ultima revisione: 2026-12-22 — riepilogo del salvataggio di un periodo._

@@ -1,3 +1,4 @@
+import 'package:chigio_time/app/theme/app_motion.dart';
 import 'dart:math' show Random;
 import 'dart:ui';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -854,7 +855,7 @@ class _GroupTile extends StatelessWidget {
       onTap: onTap,
       onLongPress: onDelete,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+        duration: context.motion(140),
         margin: const EdgeInsets.fromLTRB(16, 2, 8, 2),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
@@ -1316,7 +1317,7 @@ class _ColleagueCard extends StatelessWidget {
                       AppTappable(
                         onTap: coffeeSent ? null : onCoffee,
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
+                          duration: context.motion(140),
                           width: 30,
                           height: 30,
                           decoration: BoxDecoration(
@@ -1365,7 +1366,7 @@ class _ColleagueCard extends StatelessWidget {
                       AppTappable(
                         onTap: onToggleFavorite,
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
+                          duration: context.motion(140),
                           width: 30,
                           height: 30,
                           decoration: BoxDecoration(
@@ -3032,7 +3033,7 @@ class _ColleagueFilterBar extends StatelessWidget {
       return AppTappable(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: context.motion(140),
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
             color: active

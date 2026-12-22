@@ -215,6 +215,6 @@ void main() {
     final saved = repository.savedEntries.single;
     expect(saved.dateId, '2099-06-05');
     expect((saved.isFerie, saved.isRequested), (true, true));
-    expect(find.text(AppStrings.rangeSkipped(1)), findsOneWidget);
+    expect(find.text(AppStrings.rangeSummary(1, 1, 0)), findsOneWidget);
   });
 }

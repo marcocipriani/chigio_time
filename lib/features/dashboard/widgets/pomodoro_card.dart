@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/theme/app_motion.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../app/theme/color_schemes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/chigio_quotes.dart';
@@ -23,6 +25,25 @@ class PomodoroCard extends ConsumerStatefulWidget {
 
 class _PomodoroCardState extends ConsumerState<PomodoroCard> {
   Timer? _ticker;
+  bool _starting = false;
+  String? _error;
+
+  Future<void> _start(ActivePomodoro timer) async {
+    if (_starting || ref.read(activeTimerStreamProvider).value != null) return;
+    final confirm = Haptics.confirmation(context);
+    setState(() {
+      _starting = true;
+      _error = null;
+    });
+    try {
+      await ref.read(pomodoroRepositoryProvider).startTimer(timer);
+      if (mounted) confirm();
+    } catch (error) {
+      if (mounted) setState(() => _error = AppStrings.errorSave(error));
+    } finally {
+      if (mounted) setState(() => _starting = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -74,8 +95,17 @@ class _PomodoroCardState extends ConsumerState<PomodoroCard> {
               trailing: active != null ? _phaseBadge(active) : null,
             ),
             const SizedBox(height: 12),
+            if (_starting) const LinearProgressIndicator(),
+            if (_error != null) Text(_error!),
             if (active != null)
-              _RunningTimer(active: active, mmss: _mmss, textSub: textSub)
+              MotionSwap(
+                child: _RunningTimer(
+                  key: ValueKey((active.isPaused, active.onBreak)),
+                  active: active,
+                  mmss: _mmss,
+                  textSub: textSub,
+                ),
+              )
             else if (projects.isEmpty)
               HomeWidgetEmpty(
                 message: AppStrings.pomodoroNoProjects,
@@ -89,17 +119,17 @@ class _PomodoroCardState extends ConsumerState<PomodoroCard> {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: AppTappable(
-                        onTap: () => ref
-                            .read(pomodoroRepositoryProvider)
-                            .startTimer(
-                              ActivePomodoro(
-                                projectId: projects.first.id,
-                                projectName: projects.first.name,
-                                focusMins: preset.f,
-                                breakMins: preset.b,
-                                startedAt: DateTime.now(),
+                        onTap: _starting
+                            ? null
+                            : () => _start(
+                                ActivePomodoro(
+                                  projectId: projects.first.id,
+                                  projectName: projects.first.name,
+                                  focusMins: preset.f,
+                                  breakMins: preset.b,
+                                  startedAt: DateTime.now(),
+                                ),
                               ),
-                            ),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -173,6 +203,7 @@ class _RunningTimer extends StatelessWidget {
   final Color textSub;
 
   const _RunningTimer({
+    super.key,
     required this.active,
     required this.mmss,
     required this.textSub,

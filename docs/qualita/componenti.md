@@ -12,6 +12,9 @@ dell'interfaccia. I widget privati di una singola schermata non sono un'API.
 | `AppBackground` | sfondo di pagina | non ridurre contrasto o leggibilità |
 | `GlassCard` / `GlassTile` | superfici condivise | usare i token del tema |
 | `GlassBtn` | azione riusabile | target minimo 44×44 e stato disabilitato chiaro |
+| `AppTappable` | tocco con scala al 98% | nessun impulso automatico: l'esito appartiene al comando |
+| `MotionSwap` | dissolvenza tra due valori | solo il valore corrente riceve tocchi e semantica; immediato con Riduci movimento |
+| `Haptics` | conferma tattile di un comando | catturare `Haptics.confirmation` prima dell'await; al più un impulso per tocco |
 | `HomeWidgetHeader` | intestazione dei widget Home | titolo, icona e azioni con gerarchia stabile |
 | `HomeWidgetEmpty` | stato vuoto con azione | spiegare il passo successivo |
 

@@ -1,7 +1,8 @@
 # Microanimazioni e feedback aptico
 
-**Proposta da provare su dispositivo, 17 dicembre 2026.** Il piano riguarda
-l’intera app. Le durate sono ipotesi per Chigio Time, da regolare dopo le prove.
+**Implementato il 22 dicembre 2026, da provare su dispositivo.** Il piano
+riguarda l’intera app. Le durate sono ipotesi per Chigio Time, da regolare
+dopo le prove su iPhone e Android fisici descritte in fondo.
 
 ## Obiettivo
 
@@ -15,22 +16,41 @@ suggeriscono risposte brevi, legate al gesto, riconoscibili e facoltative.
 Per [accessibilità](https://developer.apple.com/design/human-interface-guidelines/accessibility)
 ogni esito deve restare comprensibile anche senza movimento o vibrazione.
 
-## Da dove partiamo
+## Stato attuale
 
-- [AppTappable](../../lib/shared/widgets/app_tappable.dart) riduce il controllo
-  al 96% per 110 ms. [FloatingNav](../../lib/shared/widgets/floating_nav.dart)
-  sposta la selezione in 200 ms. La [shell](../../lib/shared/widgets/main_shell_screen.dart)
-  invia un impulso anche quando si cambia scheda da tastiera.
-- [TimbraturaHero](../../lib/features/dashboard/widgets/timbratura_hero.dart)
-  invia un impulso all’inizio del trascinamento, altri al passaggio di ogni
-  quarto e un impatto forte prima di conoscere l’esito. Con una corsa completa
-  si può arrivare a sei impulsi. Anche la pressione lunga ne genera uno.
-- Il [Cartellino](../../lib/features/timesheet/presentation/timesheet_screen.dart)
-  conferma i salvataggi. Nel caso di un periodo può farlo anche se tutti i
-  giorni sono già occupati. Il [Profilo](../../lib/features/profile/presentation/profile_screen.dart)
-  usa un impulso leggero sulle voci di menu.
+- [Haptics](../../lib/core/utils/haptics.dart) avvolge l’app nel `builder`
+  di `MaterialApp`. Il comando chiama `Haptics.confirmation(context)` prima
+  di attendere la scrittura e riceve una callback che invia al più un
+  `lightImpact`. La callback vibra solo se il gesto era un tocco, nessun tasto
+  era premuto e la preferenza locale `chigio_haptics` è attiva (default sì).
+  Mouse, tastiera, echi remoti e nuovi tentativi non vibrano.
+- In Profilo → Impostazioni, sotto Tema, l’interruttore **Feedback aptico**
+  salva quella preferenza. Se il salvataggio fallisce torna al valore
+  precedente e mostra “Preferenza non salvata. Riprova.”
+- Sono stati tolti gli impulsi su cambio scheda, voci del Profilo, quarti di
+  corsa del cursore e impatto forte prima dell’esito.
+- [AppTappable](../../lib/shared/widgets/app_tappable.dart) scala al 98% in
+  90 ms e torna in 120 ms; con “Riduci movimento” non scala.
+- `MotionSwap` in [app_motion.dart](../../lib/app/theme/app_motion.dart)
+  dissolve tra due valori in 160 ms. Durante la dissolvenza solo il valore
+  nuovo riceve tocchi e semantica; con “Riduci movimento” il cambio è
+  immediato. Lo usano Home, Pomodoro, Progetti, Stipendio, Percorsi e Galleria
+  Chigio. Le altre durate fisse passano da `context.motion(ms)` (140–180 ms).
+- Timbratura: oltre il 90% della corsa l’etichetta diventa “Rilascia”.
+  `startTurn`, `startPause` ed `endPause` restituiscono `Future<bool>` dopo il
+  salvataggio locale; `confirmTimerChange` conferma solo se il cambio è
+  accettato e mostra un errore senza impulso. Finché manca l’eco del server
+  l’hero mostra “Da sincronizzare”. L’invito sul cursore è un solo movimento
+  di 360 ms all’apertura. Chiudere la scelta della banca ore senza confermare
+  non conferma l’uscita.
+- Cartellino: `saveDayBatch` si ferma al primo errore e conferma solo quando
+  ha salvato tutte le giornate senza saltarne. Un periodo mostra
+  “N salvate · N già presenti · N fallite”. In caso di errore il foglio resta
+  aperto con il giorno fallito e le giornate non tentate.
+- Accesso: email e password non valide portano il focus sul campo da
+  correggere e conservano i dati inseriti.
 
-## Regole comuni proposte
+## Regole comuni
 
 | Evento | Risposta visiva | Risposta tattile |
 |---|---|---|

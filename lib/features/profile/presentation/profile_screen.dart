@@ -1,3 +1,4 @@
+import 'package:chigio_time/app/theme/app_motion.dart';
 import 'dart:convert' show jsonEncode, utf8;
 import 'dart:io';
 import 'dart:ui';
@@ -378,6 +379,7 @@ class ProfileScreen extends ConsumerWidget {
                               onTap: null,
                               divider: true,
                             ),
+                            _HapticsRow(isDark: isDark),
                             _SettingsRow(
                               icon: '🌐',
                               label: AppStrings.languagePicker,
@@ -991,7 +993,7 @@ Future<void> _editStandardHoursPresets(
                         child: AppTappable(
                           onTap: () => setState(() => selected = presets[i].$2),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
+                            duration: context.motion(140),
                             padding: const EdgeInsets.symmetric(vertical: 18),
                             decoration: BoxDecoration(
                               color: selected == presets[i].$2
@@ -1142,7 +1144,7 @@ Future<void> _editGender(
                     return AppTappable(
                       onTap: () => setLocalState(() => selected = o.value),
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
+                        duration: context.motion(140),
                         width: 96,
                         height: 52,
                         decoration: BoxDecoration(
@@ -1237,7 +1239,7 @@ Future<void> _editEmploymentType(
                         return AppTappable(
                           onTap: () => setLocalState(() => selected = t),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
+                            duration: context.motion(140),
                             width: 96,
                             height: 52,
                             decoration: BoxDecoration(
@@ -1373,6 +1375,7 @@ Future<void> _editScheduleVariant(
                 Row(
                   children: [
                     _variantChipProfile(
+                      context,
                       label: AppStrings.scheduleVariantUniform,
                       subtitle: AppStrings.scheduleVariantUniformDesc,
                       selected: variant == 'uniform',
@@ -1385,6 +1388,7 @@ Future<void> _editScheduleVariant(
                     ),
                     const SizedBox(width: 10),
                     _variantChipProfile(
+                      context,
                       label: AppStrings.scheduleVariantMixed,
                       subtitle: AppStrings.scheduleVariantMixedDesc,
                       selected: variant == 'mixed',
@@ -1431,7 +1435,7 @@ Future<void> _editScheduleVariant(
                                 }
                               }),
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
+                          duration: context.motion(140),
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
@@ -1508,7 +1512,8 @@ Future<void> _editScheduleVariant(
   );
 }
 
-Widget _variantChipProfile({
+Widget _variantChipProfile(
+  BuildContext context, {
   required String label,
   required String subtitle,
   required bool selected,
@@ -1520,7 +1525,7 @@ Widget _variantChipProfile({
     child: AppTappable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: context.motion(140),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         decoration: BoxDecoration(
           color: selected
@@ -1827,7 +1832,17 @@ void showHomeWidgetsPanel(
                   shrinkWrap: true,
                   buildDefaultDragHandles: false,
                   itemCount: localOrder.length,
+                  proxyDecorator: (child, index, animation) => DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppColors.blue400, width: 2),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    position: DecorationPosition.foreground,
+                    child: child,
+                  ),
                   onReorderItem: (oldIdx, newIdx) {
+                    if (oldIdx == newIdx) return;
+                    Haptics.confirmation(context)();
                     setLocal(() {
                       final id = localOrder.removeAt(oldIdx);
                       localOrder.insert(newIdx, id);
@@ -2848,7 +2863,7 @@ class _PlusMinus extends StatelessWidget {
     return AppTappable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: context.motion(140),
         width: 48,
         height: 48,
         decoration: BoxDecoration(
@@ -3131,6 +3146,64 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
+class _HapticsRow extends ConsumerStatefulWidget {
+  const _HapticsRow({required this.isDark});
+  final bool isDark;
+  @override
+  ConsumerState<_HapticsRow> createState() => _HapticsRowState();
+}
+
+class _HapticsRowState extends ConsumerState<_HapticsRow> {
+  bool _saving = false;
+  bool? _value;
+  bool _error = false;
+
+  Future<void> _toggle(bool enabled) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    setState(() {
+      _value = enabled;
+      _saving = true;
+      _error = false;
+    });
+    try {
+      if (!await prefs.setBool(Haptics.preferenceKey, enabled)) {
+        throw StateError('Preferenza non salvata');
+      }
+    } catch (_) {
+      await prefs.reload().catchError((_) {});
+      if (mounted) {
+        setState(() {
+          _value = null;
+          _error = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      MergeSemantics(
+        child: _SettingsRow(
+          icon: '📳',
+          label: 'Feedback aptico',
+          isDark: widget.isDark,
+          trailing: Switch.adaptive(
+            value:
+                _value ?? Haptics.enabled(ref.watch(sharedPreferencesProvider)),
+            onChanged: _saving ? null : _toggle,
+          ),
+          onTap: null,
+          divider: true,
+        ),
+      ),
+      if (_error) const Text('Preferenza non salvata. Riprova.'),
+    ],
+  );
+}
+
 class _SettingsRow extends StatelessWidget {
   final String icon;
   final String label;
@@ -3157,12 +3230,7 @@ class _SettingsRow extends StatelessWidget {
     return Column(
       children: [
         InkWell(
-          onTap: onTap == null
-              ? null
-              : () {
-                  Haptics.light(); // tap su voce di profilo
-                  onTap!();
-                },
+          onTap: onTap,
           borderRadius: BorderRadius.circular(4),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -3275,7 +3343,7 @@ class _ThemeBtn extends StatelessWidget {
     return AppTappable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: context.motion(140),
         width: 32,
         height: 28,
         decoration: BoxDecoration(
@@ -3823,6 +3891,7 @@ class _OtTrendCard extends StatelessWidget {
                   );
                 }),
               ),
+              duration: Duration.zero,
             ),
           ),
           const SizedBox(height: 8),
@@ -3958,7 +4027,7 @@ class _LangBtn extends StatelessWidget {
     return AppTappable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: context.motion(140),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),

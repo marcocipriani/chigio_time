@@ -231,9 +231,8 @@ abstract final class AppStrings {
   static const suppressedHolidayHint =
       'Non scala le ferie: ha una quota di 4 giorni';
   static const noWorkingDays = 'Nessun giorno lavorativo nel periodo scelto';
-  static String rangeSkipped(int n) => n == 1
-      ? '1 giornata già presente, non modificata'
-      : '$n giornate già presenti, non modificate';
+  static String rangeSummary(int saved, int skipped, int failed) =>
+      '$saved salvate · $skipped già presenti · $failed fallite';
   static String transfersLabel(int count, String hm) =>
       '🚗 Spostamenti sede $count · $hm';
   static const ferieUsed = 'Fruite';

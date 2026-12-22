@@ -233,6 +233,7 @@ Mantenere allineati modello `AppNotification`, payload client social,
 | `hasProfile_<uid>` | Marker positivo per rendere disponibile la Home; non autorizza mai onboarding. |
 | `chigio_themeMode` | Tema persistito: `light`, `dark`, `system`, `auto`. |
 | `chigio_locale` | Lingua app (`it`, `en`). |
+| `chigio_haptics` | Feedback aptico dell'app; assente = attivo. Solo locale, non sincronizzato. |
 | `timer_date`, `timer_status`, `timer_startTime` | Ripristino turno attivo del giorno corrente. |
 | `timer_stdPauseMins`, `timer_leavePauseMins`, `timer_lunchPauseMins` | Totali pausa del timer. |
 | `timer_pauseStart`, `timer_pauseType` | Pausa corrente se l'app viene chiusa mid-pause. |

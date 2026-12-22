@@ -41,7 +41,7 @@ class AppTappable extends StatefulWidget {
     this.onLongPress,
     this.semanticLabel,
     this.tooltip,
-    this.pressedScale = 0.96,
+    this.pressedScale = 0.98,
     this.borderRadius = BorderRadius.zero,
     this.behavior = HitTestBehavior.opaque,
   });
@@ -63,8 +63,10 @@ class _AppTappableState extends State<AppTappable> {
     final enabled = widget.onTap != null || widget.onLongPress != null;
 
     Widget child = AnimatedScale(
-      scale: _pressed && enabled ? widget.pressedScale : 1.0,
-      duration: context.motion(110),
+      scale: !context.reduceMotion && _pressed && enabled
+          ? widget.pressedScale
+          : 1.0,
+      duration: context.motion(_pressed ? 90 : 120),
       curve: Curves.easeOut,
       child: widget.child,
     );

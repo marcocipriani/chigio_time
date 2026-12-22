@@ -1,8 +1,9 @@
+import 'package:chigio_time/app/theme/app_motion.dart';
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+import '../../../core/utils/haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,6 +22,25 @@ import '../../timesheet/domain/daily_timesheet.dart';
 import '../../timesheet/presentation/timesheet_screen.dart';
 import '../domain/totalizzatori.dart';
 import '../presentation/timer_provider.dart';
+
+Future<void> confirmTimerChange(
+  BuildContext context,
+  Future<bool> Function() change,
+) async {
+  final confirm = Haptics.confirmation(context);
+  try {
+    if (await change() && context.mounted) confirm();
+  } catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppStrings.errorGeneric(error)),
+          showCloseIcon: true,
+        ),
+      );
+    }
+  }
+}
 
 String formatLivePause(int totalSeconds) {
   final seconds = totalSeconds < 0 ? 0 : totalSeconds;
@@ -198,18 +218,6 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
     );
   }
 
-  static Widget _phaseTransition(Widget child, Animation<double> anim) =>
-      FadeTransition(
-        opacity: anim,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.06),
-            end: Offset.zero,
-          ).animate(anim),
-          child: child,
-        ),
-      );
-
   void _showErrorSnack(Object e) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -222,7 +230,28 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
   // ── Clock actions (slide → now, long-press → picked time) ────────────
 
   Future<void> _clockIn(DateTime t) async {
-    ref.read(workTimerProvider.notifier).startTurn(t);
+    await confirmTimerChange(
+      context,
+      () => ref.read(workTimerProvider.notifier).startTurn(t),
+    );
+  }
+
+  void _pause(PauseType type, DateTime time, {String? absenceKind}) {
+    if (!mounted) return;
+    confirmTimerChange(
+      context,
+      () => ref
+          .read(workTimerProvider.notifier)
+          .startPause(type, time, absenceKind: absenceKind),
+    );
+  }
+
+  void _resume(DateTime time) {
+    if (!mounted) return;
+    confirmTimerChange(
+      context,
+      () => ref.read(workTimerProvider.notifier).endPause(time),
+    );
   }
 
   Future<void> _clockOut(DateTime t) async {
@@ -251,16 +280,21 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
             hasShortPause: state.totalStandardPauseMins > 0,
           ),
         );
-        if (result != null) {
-          bancaOreMins = result.mins;
-          boeSlot = result.slot;
-        }
+        if (result == null) return;
+        bancaOreMins = result.mins;
+        if (bancaOreMins > 0) boeSlot = result.slot;
       }
     }
 
-    if (!mounted) return;
+    if (!mounted ||
+        ref.read(workTimerProvider).status != WorkState.working ||
+        ref.read(workTimerProvider).startTime != state.startTime) {
+      return;
+    }
+    final confirm = Haptics.confirmation(context);
     try {
       await notifier.endTurn(t, bancaOreMins: bancaOreMins, boeSlot: boeSlot);
+      if (mounted) confirm();
     } catch (e) {
       if (mounted) _showErrorSnack(e);
     }
@@ -294,7 +328,7 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
         : isNotStarted
         ? 'idle'
         : isActive
-        ? 'active'
+        ? state.status.name
         : 'done';
 
     final effectiveShift = state.lastCompletedShift ?? widget.todayEntry;
@@ -641,20 +675,7 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
                     height: 124,
                     child: Transform.translate(
                       offset: const Offset(-4, 8),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 350),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeIn,
-                        transitionBuilder: (child, anim) => FadeTransition(
-                          opacity: anim,
-                          child: ScaleTransition(
-                            scale: Tween<double>(
-                              begin: 0.85,
-                              end: 1,
-                            ).animate(anim),
-                            child: child,
-                          ),
-                        ),
+                      child: MotionSwap(
                         child: Image.asset(
                           pose,
                           key: ValueKey(pose),
@@ -670,11 +691,7 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
                 ),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeIn,
-                    transitionBuilder: _phaseTransition,
+                  child: MotionSwap(
                     child: KeyedSubtree(
                       key: ValueKey('phase-$phaseKey'),
                       child: phaseRight,
@@ -689,22 +706,22 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
             // LayoutBuilder interni (slide button) spara l'assert
             // "RenderBox.size accessed beyond the scope of layout" su web
             // durante la transizione (es. cancellazione giornata).
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeIn,
-              transitionBuilder: _phaseTransition,
-              layoutBuilder: (current, previous) => Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.topCenter,
-                children: [...previous, ?current],
-              ),
+            MotionSwap(
+              alignment: Alignment.topCenter,
               child: Column(
                 key: ValueKey('bottom-$phaseKey'),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (isActive) ...[
+                    if (state.pendingSync)
+                      Semantics(
+                        liveRegion: true,
+                        child: const Text(
+                          'Da sincronizzare',
+                          style: TextStyle(color: Colors.white, fontSize: 13),
+                        ),
+                      ),
                     const SizedBox(height: 14),
                     _HeroBars(
                       workedMins: workedMins,
@@ -738,29 +755,25 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
                             icon: '🍽️',
                             label: AppStrings.lunchChip,
                             // Tap: pausa subito all'ora corrente.
-                            onTap: () => notifier.startPause(
-                              PauseType.lunch,
-                              DateTime.now(),
-                            ),
+                            onTap: () =>
+                                _pause(PauseType.lunch, DateTime.now()),
                             // Long-press: scegli l'orario di inizio.
                             onHold: () async {
                               final t = await _pickTime();
                               if (t != null) {
-                                notifier.startPause(PauseType.lunch, t);
+                                _pause(PauseType.lunch, t);
                               }
                             },
                           ),
                           _HeroPauseChip(
                             icon: '☕',
                             label: AppStrings.breakChip,
-                            onTap: () => notifier.startPause(
-                              PauseType.short,
-                              DateTime.now(),
-                            ),
+                            onTap: () =>
+                                _pause(PauseType.short, DateTime.now()),
                             onHold: () async {
                               final t = await _pickTime();
                               if (t != null) {
-                                notifier.startPause(PauseType.short, t);
+                                _pause(PauseType.short, t);
                               }
                             },
                           ),
@@ -770,7 +783,7 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
                             onTap: () async {
                               final kind = await _pickLeaveKind();
                               if (kind == null) return;
-                              notifier.startPause(
+                              _pause(
                                 PauseType.leave,
                                 DateTime.now(),
                                 absenceKind: kind,
@@ -781,11 +794,7 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
                               if (kind == null) return;
                               final t = await _pickTime();
                               if (t != null) {
-                                notifier.startPause(
-                                  PauseType.leave,
-                                  t,
-                                  absenceKind: kind,
-                                );
+                                _pause(PauseType.leave, t, absenceKind: kind);
                               }
                             },
                           ),
@@ -796,11 +805,11 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
                       GestureDetector(
                         onLongPress: () async {
                           final t = await _pickTime();
-                          if (t != null) notifier.endPause(t);
+                          if (t != null) _resume(t);
                         },
                         child: GlassBtn(
                           label: AppStrings.resume,
-                          onPressed: () => notifier.endPause(DateTime.now()),
+                          onPressed: () => _resume(DateTime.now()),
                         ),
                       ),
                     if (isWorking) ...[
@@ -849,9 +858,14 @@ class _TimbraturaHeroState extends ConsumerState<TimbraturaHero> {
                     _HeroAbandonedCta(
                       onClockOut: () async {
                         final t = await _pickTime();
-                        if (t != null) {
+                        if (t != null &&
+                            mounted &&
+                            context.mounted &&
+                            ref.read(workTimerProvider).isAbandoned) {
+                          final confirm = Haptics.confirmation(context);
                           try {
                             await notifier.endTurnFromAbandoned(t);
+                            if (mounted) confirm();
                           } catch (e) {
                             if (mounted) _showErrorSnack(e);
                           }
@@ -937,7 +951,7 @@ class _SlideButtonState extends State<_SlideButton>
   // Un solo nudge del pomello per ogni nuova fase montata.
   late final AnimationController _nudgeCtrl = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2600),
+    duration: const Duration(milliseconds: 360),
   );
   bool _nudgeStarted = false;
   late final Animation<double> _nudge = TweenSequence<double>([
@@ -952,10 +966,9 @@ class _SlideButtonState extends State<_SlideButton>
       tween: Tween(
         begin: 1.0,
         end: 0.0,
-      ).chain(CurveTween(curve: Curves.elasticOut)),
+      ).chain(CurveTween(curve: Curves.easeInOut)),
       weight: 22,
     ),
-    TweenSequenceItem(tween: ConstantTween(0.0), weight: 69),
   ]).animate(_nudgeCtrl);
 
   bool get _idle => !_dragging && !_busy && _drag == 0;
@@ -963,7 +976,10 @@ class _SlideButtonState extends State<_SlideButton>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_nudgeStarted && !MediaQuery.disableAnimationsOf(context)) {
+    if (context.reduceMotion) {
+      _nudgeStarted = true;
+      _nudgeCtrl.reset();
+    } else if (!_nudgeStarted) {
       _nudgeStarted = true;
       _nudgeCtrl.forward();
     }
@@ -983,7 +999,6 @@ class _SlideButtonState extends State<_SlideButton>
       _dragging = false;
       _drag = 1;
     });
-    HapticFeedback.heavyImpact();
     try {
       await widget.onConfirmed(t);
     } finally {
@@ -998,45 +1013,41 @@ class _SlideButtonState extends State<_SlideButton>
 
   Future<void> _onLongPress() async {
     if (_busy) return;
-    HapticFeedback.mediumImpact();
     final t = await widget.pickTime();
-    if (t != null) await _fire(t);
+    if (mounted && t != null) await _fire(t);
   }
 
   @override
   Widget build(BuildContext context) {
     final thumbSize = widget.height - 12;
     // Implicit animation: instant while dragging, eased snap otherwise.
-    final animMs = _dragging ? 0 : 250;
+    final animMs = _dragging ? 0 : 160;
+    final ready = _dragging && _drag >= 0.9;
 
     return Semantics(
       button: true,
+      enabled: !_busy,
+      onTap: _busy ? null : _onLongPress,
       label: '${widget.label} — ${widget.hint}. ${AppStrings.holdToPickTime}',
       child: LayoutBuilder(
         builder: (context, constraints) {
           final maxDrag = constraints.maxWidth - thumbSize - 12;
           return GestureDetector(
-            onLongPress: _onLongPress,
+            onLongPress: _busy ? null : _onLongPress,
             onHorizontalDragStart: _busy
                 ? null
                 : (_) {
-                    HapticFeedback.selectionClick();
                     setState(() => _dragging = true);
                   },
             onHorizontalDragUpdate: _busy
                 ? null
                 : (d) {
-                    // Tick aptico a ogni quarto di corsa.
-                    final prevTick = (_drag * 4).floor();
                     setState(
                       () => _drag = (_drag + d.delta.dx / maxDrag).clamp(
                         0.0,
                         1.0,
                       ),
                     );
-                    if ((_drag * 4).floor() != prevTick) {
-                      HapticFeedback.selectionClick();
-                    }
                   },
             onHorizontalDragEnd: _busy
                 ? null
@@ -1074,7 +1085,7 @@ class _SlideButtonState extends State<_SlideButton>
                   children: [
                     // Progressive fill behind the thumb
                     AnimatedPositioned(
-                      duration: Duration(milliseconds: animMs),
+                      duration: context.motion(animMs),
                       curve: Curves.easeOutCubic,
                       left: 0,
                       top: 0,
@@ -1085,51 +1096,59 @@ class _SlideButtonState extends State<_SlideButton>
                     // Label + hint, centered
                     Center(
                       child: Padding(
-                        padding: EdgeInsets.only(left: thumbSize / 2),
+                        padding: EdgeInsets.only(
+                          left: ready ? 4 : thumbSize / 2,
+                          right: ready ? thumbSize + 6 : 0,
+                        ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
-                              widget.label,
+                              ready ? 'Rilascia' : widget.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
                                 color: widget.foreground,
                               ),
                             ),
-                            Text(
-                              '${widget.hint}\n${AppStrings.holdToPickTime}',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 9,
-                                height: 1.25,
-                                fontWeight: FontWeight.w600,
-                                color: widget.foreground.withValues(
-                                  alpha: 0.65,
+                            if (!ready)
+                              Text(
+                                '${widget.hint}\n${AppStrings.holdToPickTime}',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  height: 1.25,
+                                  fontWeight: FontWeight.w600,
+                                  color: widget.foreground.withValues(
+                                    alpha: 0.65,
+                                  ),
                                 ),
                               ),
-                            ),
                           ],
                         ),
                       ),
                     ),
                     // Draggable thumb (scala su drag, spinner mentre salva,
-                    // nudge periodico a riposo che invita allo swipe)
+                    // invito singolo a riposo che invita allo swipe)
                     AnimatedPositioned(
-                      duration: Duration(milliseconds: animMs),
+                      duration: context.motion(animMs),
                       curve: Curves.easeOutCubic,
                       left: 6 + _drag * maxDrag,
                       top: 6,
                       child: AnimatedBuilder(
                         animation: _nudge,
                         builder: (_, child) => Transform.translate(
-                          offset: Offset(_idle ? _nudge.value * 16 : 0, 0),
+                          offset: Offset(_idle ? _nudge.value * 8 : 0, 0),
                           child: child,
                         ),
                         child: AnimatedScale(
-                          scale: _dragging ? 1.08 : 1.0,
-                          duration: const Duration(milliseconds: 150),
+                          scale: _dragging && !context.reduceMotion
+                              ? 1.03
+                              : 1.0,
+                          duration: context.motion(140),
                           curve: Curves.easeOut,
                           child: Container(
                             width: thumbSize,
@@ -2051,12 +2070,15 @@ class _HeroSmartWorkingBtnState extends ConsumerState<_HeroSmartWorkingBtn> {
   bool _loading = false;
 
   Future<void> _save() async {
+    if (_loading) return;
+    final confirm = Haptics.confirmation(context);
     setState(() => _loading = true);
     try {
       await ref
           .read(timesheetRepositoryProvider)
           .saveRemoteWorkDay(stdMins: widget.stdMins);
       if (mounted) {
+        confirm();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(AppStrings.remoteRegistered),
@@ -2424,7 +2446,8 @@ class _BoeSheetState extends State<BoeSheet> {
                   child: GlassBtn(
                     label: AppStrings.skip,
                     variant: GlassBtnVariant.secondary,
-                    onPressed: () => Navigator.of(context).pop(null),
+                    onPressed: () =>
+                        Navigator.of(context).pop((mins: 0, slot: _slot)),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -2503,7 +2526,7 @@ class _SlotTile extends StatelessWidget {
     return AppTappable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: context.motion(140),
         decoration: BoxDecoration(
           color: selected
               ? AppColors.green600.withValues(alpha: 0.12)

@@ -1,3 +1,4 @@
+import 'package:chigio_time/app/theme/app_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/color_schemes.dart';
@@ -93,7 +94,7 @@ class _OrariTableCardState extends State<OrariTableCard> {
                   child: AppTappable(
                     onTap: () => setState(() => _mode = i),
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
+                      duration: context.motion(140),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 9,
                         vertical: 5,

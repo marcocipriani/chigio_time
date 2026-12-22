@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/app_motion.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../app/theme/color_schemes.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/services/chigio_phrase_engine.dart';
@@ -38,15 +40,24 @@ class ProjectsScreen extends ConsumerStatefulWidget {
 
 class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
   Timer? _ticker;
-  bool _finalizing = false;
+  bool _busy = false;
+  String? _error;
 
-  @override
-  void initState() {
-    super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      _maybeAutoComplete();
-      setState(() {}); // refresh countdown
+  void _syncTicker(bool running) {
+    if (!running) {
+      _ticker?.cancel();
+      _ticker = null;
+      return;
+    }
+    _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || _busy) return;
+      final t = ref.read(activeTimerStreamProvider).value;
+      if (t == null || t.isPaused) return;
+      if (t.remainingSecs(DateTime.now()) <= 0) {
+        if (_error == null) _run(() => _advancePhase(t));
+      } else {
+        setState(() {});
+      }
     });
   }
 
@@ -56,15 +67,24 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     super.dispose();
   }
 
-  // Avanza la fase quando il tempo è scaduto: focus → salva + pausa; pausa → fine.
-  Future<void> _maybeAutoComplete() async {
-    if (_finalizing) return;
-    final t = ref.read(activeTimerStreamProvider).value;
-    if (t == null || t.isPaused) return;
-    if (t.remainingSecs(DateTime.now()) > 0) return;
-    _finalizing = true;
-    await _advancePhase(t);
-    _finalizing = false;
+  Future<void> _run(
+    Future<void> Function() action, {
+    bool manualStop = false,
+  }) async {
+    if (_busy) return;
+    final confirm = manualStop ? Haptics.confirmation(context) : null;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await action();
+      if (mounted) confirm?.call();
+    } catch (error) {
+      if (mounted) setState(() => _error = AppStrings.errorSave(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   // Salta la fase corrente (pulsante): focus completato → conta + pausa;
@@ -106,7 +126,8 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     final navClearance = MediaQuery.of(context).padding.bottom;
     final projects =
         ref.watch(myProjectsStreamProvider).asData?.value ?? const <Project>[];
-    final activeTimer = ref.watch(activeTimerStreamProvider).asData?.value;
+    final activeTimer = ref.watch(activeTimerStreamProvider).value;
+    _syncTicker(activeTimer != null && !activeTimer.isPaused);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -119,12 +140,38 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                 ListView(
                   padding: EdgeInsets.fromLTRB(16, 4, 16, navClearance + 90),
                   children: [
-                    if (activeTimer != null)
-                      _ActiveTimerCard(
-                        timer: activeTimer,
-                        onPause: _togglePause,
-                        onSkip: () => _advancePhase(activeTimer),
-                        onStop: _stopTimer,
+                    MotionSwap(
+                      child: activeTimer == null
+                          ? const SizedBox.shrink()
+                          : _ActiveTimerCard(
+                              key: ValueKey((
+                                activeTimer.projectId,
+                                activeTimer.onBreak,
+                                activeTimer.isPaused,
+                              )),
+                              timer: activeTimer,
+                              onPause: _busy ? null : () => _run(_togglePause),
+                              onSkip: _busy
+                                  ? null
+                                  : () => _run(
+                                      () => _advancePhase(activeTimer),
+                                      manualStop: activeTimer.onBreak,
+                                    ),
+                              onStop: _busy
+                                  ? null
+                                  : () => _run(_stopTimer, manualStop: true),
+                            ),
+                    ),
+                    if (_busy) const LinearProgressIndicator(),
+                    if (_error != null)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
                       ),
                     if (activeTimer != null) const SizedBox(height: 14),
                     const _SectionLabel('I MIEI PROGETTI'),
@@ -169,10 +216,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _ProjectDetailSheet(
-        project: p,
-        timerRunning: ref.read(activeTimerStreamProvider).value != null,
-      ),
+      builder: (_) => _ProjectDetailSheet(project: p),
     );
   }
 
@@ -336,11 +380,12 @@ class _CreateProjectSheetState extends ConsumerState<_CreateProjectSheet> {
 
 class _ActiveTimerCard extends StatelessWidget {
   final ActivePomodoro timer;
-  final VoidCallback onPause;
-  final VoidCallback onSkip;
-  final VoidCallback onStop;
+  final VoidCallback? onPause;
+  final VoidCallback? onSkip;
+  final VoidCallback? onStop;
 
   const _ActiveTimerCard({
+    super.key,
     required this.timer,
     required this.onPause,
     required this.onSkip,
@@ -511,17 +556,54 @@ class _ProjectCard extends ConsumerWidget {
 
 // ── Project detail sheet ───────────────────────────────────────────────────────
 
-class _ProjectDetailSheet extends ConsumerWidget {
+class _ProjectDetailSheet extends ConsumerStatefulWidget {
   final Project project;
-  final bool timerRunning;
+  const _ProjectDetailSheet({required this.project});
+  @override
+  ConsumerState<_ProjectDetailSheet> createState() => _ProjectDetailState();
+}
 
-  const _ProjectDetailSheet({
-    required this.project,
-    required this.timerRunning,
-  });
+class _ProjectDetailState extends ConsumerState<_ProjectDetailSheet> {
+  Project get project => widget.project;
+  bool _starting = false;
+  String? _startError;
+
+  Future<void> _start(int focus, int pause) async {
+    if (_starting || ref.read(activeTimerStreamProvider).value != null) return;
+    final confirm = Haptics.confirmation(context);
+    setState(() {
+      _starting = true;
+      _startError = null;
+    });
+    try {
+      await ref
+          .read(pomodoroRepositoryProvider)
+          .startTimer(
+            ActivePomodoro(
+              projectId: project.id,
+              projectName: project.name,
+              focusMins: focus,
+              breakMins: pause,
+              startedAt: DateTime.now(),
+            ),
+          );
+      if (mounted) {
+        confirm();
+        Navigator.pop(context);
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _starting = false;
+          _startError = AppStrings.errorSave(error);
+        });
+      }
+    }
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final timerRunning = ref.watch(activeTimerStreamProvider).value != null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? const Color(0xFF131830) : Colors.white;
     final uid = ref.watch(pomodoroRepositoryProvider).currentUid;
@@ -600,6 +682,8 @@ class _ProjectDetailSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 18),
 
+            if (_starting) const LinearProgressIndicator(),
+            if (_startError != null) Text(_startError!),
             // Start timer
             Text(
               timerRunning ? 'Timer già in corso' : 'Avvia un pomodoro',
@@ -611,22 +695,9 @@ class _ProjectDetailSheet extends ConsumerWidget {
                 for (final p in _presets) ...[
                   Expanded(
                     child: FilledButton(
-                      onPressed: timerRunning
+                      onPressed: timerRunning || _starting
                           ? null
-                          : () async {
-                              await ref
-                                  .read(pomodoroRepositoryProvider)
-                                  .startTimer(
-                                    ActivePomodoro(
-                                      projectId: project.id,
-                                      projectName: project.name,
-                                      focusMins: p.focus,
-                                      breakMins: p.brk,
-                                      startedAt: DateTime.now(),
-                                    ),
-                                  );
-                              if (context.mounted) Navigator.pop(context);
-                            },
+                          : () => _start(p.focus, p.brk),
                       child: Text('${p.focus}/${p.brk}'),
                     ),
                   ),

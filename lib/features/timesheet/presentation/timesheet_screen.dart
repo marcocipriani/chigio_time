@@ -1,3 +1,4 @@
+import 'package:chigio_time/app/theme/app_motion.dart';
 import 'package:material_ui/material_ui.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,9 +41,37 @@ class TimesheetScreen extends ConsumerStatefulWidget {
   ConsumerState<TimesheetScreen> createState() => _TimesheetScreenState();
 }
 
+// Stop at the first write error. Earlier writes remain committed.
+Future<({int saved, int skipped, int failed, int remaining, Object? error})>
+saveDayBatch<T>(
+  List<T> rows, {
+  required int skipped,
+  required Future<void> Function(T) save,
+  required VoidCallback confirm,
+}) async {
+  int saved = 0;
+  try {
+    for (final row in rows) {
+      await save(row);
+      saved++;
+    }
+  } catch (error) {
+    return (
+      saved: saved,
+      skipped: skipped,
+      failed: 1,
+      remaining: rows.length - saved - 1,
+      error: error,
+    );
+  }
+  if (saved > 0 && skipped == 0) confirm();
+  return (saved: saved, skipped: skipped, failed: 0, remaining: 0, error: null);
+}
+
 class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
   late int _year;
   late int _month;
+  bool _importing = false;
   int? _selectedDay;
   _ViewMode _viewMode = _ViewMode.day;
 
@@ -197,8 +226,14 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
                   viewMode: _viewMode,
                   onViewChanged: (v) => setState(() => _viewMode = v),
                   onExportTap: () => _showExportSheet(context, profileData),
-                  onImportTap: () => _showImportSheet(context, profileData),
+                  onImportTap: () {
+                    if (!_importing) _showImportSheet(context, profileData);
+                  },
                 ),
+                if (_importing)
+                  const LinearProgressIndicator(
+                    semanticsLabel: 'Importazione in corso',
+                  ),
                 Expanded(
                   child: tsAsync.when(
                     loading: () => const Padding(
@@ -698,7 +733,7 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
         return AppTappable(
           onTap: () => setState(() => _selectedDay = day),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+            duration: context.motion(140),
             margin: const EdgeInsets.only(bottom: 6),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
@@ -867,7 +902,7 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
                             ),
                             const SizedBox(height: 4),
                             AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
+                              duration: context.motion(140),
                               width: 34,
                               height: 34,
                               decoration: BoxDecoration(
@@ -1149,9 +1184,13 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
           _listScrollController.position.maxScrollExtent,
         );
         if (offset > 0) {
+          if (context.reduceMotion) {
+            _listScrollController.jumpTo(offset);
+            return;
+          }
           _listScrollController.animateTo(
             offset,
-            duration: const Duration(milliseconds: 450),
+            duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
           );
         }
@@ -1539,7 +1578,7 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
                     : null,
                 child: Center(
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
+                    duration: context.motion(140),
                     width: 26,
                     height: 26,
                     decoration: BoxDecoration(
@@ -1816,7 +1855,11 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
         isDark: isDark,
         onImport: () {
           Navigator.pop(ctx);
-          _doImportCsv(context, profileData);
+          if (_importing) return;
+          setState(() => _importing = true);
+          _doImportCsv(context, profileData).whenComplete(() {
+            if (mounted) setState(() => _importing = false);
+          });
         },
         onTemplate: () {
           Navigator.pop(ctx);
@@ -1965,20 +2008,16 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
     );
     if (confirmed != true || !context.mounted) return;
 
-    try {
-      for (final entry in entries) {
-        // Overwrite pieno: re-importare un giorno con tipo diverso non lascia
-        // campi opzionali stale del record precedente.
-        await repo.saveDailyTimesheet(entry, fullOverwrite: true);
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(AppStrings.errorSave(e))));
-      }
-      return;
-    }
+    final batch = await saveDayBatch(
+      entries,
+      skipped: result.errors.length,
+      save: (entry) => repo.saveDailyTimesheet(entry, fullOverwrite: true),
+      confirm: Haptics.confirmation(context),
+    );
+    final replaced = entries
+        .take(batch.saved)
+        .where((entry) => existing.any((old) => old.dateId == entry.dateId))
+        .length;
     if (!context.mounted) return;
     setState(() {});
 
@@ -1993,9 +2032,13 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                AppStrings.importSummarySaved(entries.length, overwritten),
+                AppStrings.importSummarySaved(batch.saved, replaced),
                 style: const TextStyle(fontSize: 13),
               ),
+              if (batch.error != null)
+                Text(
+                  'Errore su ${entries[batch.saved].dateId}. ${batch.remaining} non tentate. ${batch.error}',
+                ),
               if (result.errors.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -2109,7 +2152,7 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
                     Navigator.pop(ctx);
                   },
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
+                    duration: context.motion(140),
                     decoration: BoxDecoration(
                       color: isSelected
                           ? AppColors.blue600
@@ -2277,7 +2320,7 @@ class _ViewPills extends StatelessWidget {
               child: AppTappable(
                 onTap: () => onChanged(v),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: context.motion(140),
                   width: double.infinity,
                   alignment: Alignment.center,
                   margin: const EdgeInsets.symmetric(
@@ -2899,9 +2942,10 @@ class _DayDetailCard extends ConsumerWidget {
     WidgetRef ref,
     DailyTimesheet updated,
   ) async {
+    final confirm = Haptics.confirmation(context);
     try {
       await ref.read(timesheetRepositoryProvider).saveDailyTimesheet(updated);
-      Haptics.success();
+      confirm();
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -3297,6 +3341,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
   late String _workType;
   TimeOfDay _entry = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _exit = const TimeOfDay(hour: 17, minute: 6);
+  String? _rangeError;
   bool _saving = false;
 
   // Dettaglio assenza (visibile quando _workType == WorkType.leave)
@@ -3379,7 +3424,12 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
   }
 
   Future<void> _save() async {
-    setState(() => _saving = true);
+    if (_saving) return;
+    final confirm = Haptics.confirmation(context);
+    setState(() {
+      _saving = true;
+      _rangeError = null;
+    });
     try {
       final repo = ref.read(timesheetRepositoryProvider);
       final profileData = ref.read(userProfileStreamProvider).asData?.value;
@@ -3437,7 +3487,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
 
       final until = _canRange ? _until : null;
       if (until != null && until.isAfter(base)) {
-        await _saveRange(repo, base, until, build);
+        await _saveRange(repo, base, until, build, confirm);
         return;
       }
       final result = build(base);
@@ -3458,7 +3508,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
       }
       await repo.saveDailyTimesheet(result.entry!);
 
-      Haptics.success(); // timbratura salvata
+      confirm();
       widget.onSaved();
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
@@ -3483,6 +3533,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     DateTime from,
     DateTime to,
     ManualDayResult Function(DateTime day) build,
+    VoidCallback confirm,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final days = workingDaysBetween(from, to);
@@ -3494,19 +3545,33 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
     }
     final taken = {for (final e in await repo.fetchRange(from, to)) e.dateId};
     final free = days.where((d) => !taken.contains(dateIdOf(d))).toList();
-    for (final day in free) {
-      await repo.saveDailyTimesheet(build(day).entry!);
-    }
-    Haptics.success();
-    widget.onSaved();
-    if (free.length < days.length) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.rangeSkipped(days.length - free.length)),
-        ),
+    final batch = await saveDayBatch(
+      free,
+      skipped: days.length - free.length,
+      save: (day) async {
+        final result = build(day);
+        if (result.entry == null) throw StateError(result.error!);
+        await repo.saveDailyTimesheet(result.entry!);
+      },
+      confirm: confirm,
+    );
+    if (!mounted) return;
+    if (batch.saved > 0) widget.onSaved();
+    final summary = AppStrings.rangeSummary(
+      batch.saved,
+      batch.skipped,
+      batch.failed,
+    );
+    if (batch.error != null) {
+      setState(
+        () => _rangeError =
+            '$summary. ${batch.remaining} non tentate. '
+            'Errore il ${dateIdOf(free[batch.saved])}. ${batch.error} Riprova.',
       );
+      return;
     }
-    if (mounted) Navigator.of(context).pop();
+    messenger.showSnackBar(SnackBar(content: Text(summary)));
+    Navigator.of(context).pop();
   }
 
   Future<void> _resetEntry() async {
@@ -3726,7 +3791,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                   return AppTappable(
                     onTap: () => setState(() => _workType = t.value),
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
+                      duration: context.motion(140),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 8,
@@ -3788,7 +3853,7 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
                             () => _absenceKind = selected ? null : kind,
                           ),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
+                            duration: context.motion(140),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 6,
@@ -4099,6 +4164,16 @@ class _EntrySheetState extends ConsumerState<_EntrySheet> {
               ],
 
               const SizedBox(height: 20),
+              if (_rangeError != null)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _rangeError!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
               GlassBtn(
                 label: AppStrings.saveDay,
                 icon: _saving
@@ -4165,6 +4240,8 @@ class _DayNoteSectionState extends ConsumerState<_DayNoteSection> {
   }
 
   Future<void> _save() async {
+    if (_saving || _savedText == _ctrl.text) return;
+    final confirm = Haptics.confirmation(context);
     setState(() {
       _saving = true;
       _saved = false;
@@ -4173,6 +4250,7 @@ class _DayNoteSectionState extends ConsumerState<_DayNoteSection> {
       await ref
           .read(timesheetRepositoryProvider)
           .saveNote(widget.dateId, _ctrl.text);
+      confirm();
       if (mounted) {
         setState(() {
           _savedText = _ctrl.text;
@@ -4514,7 +4592,7 @@ class _UnitChip extends StatelessWidget {
     return AppTappable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: context.motion(140),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: selected

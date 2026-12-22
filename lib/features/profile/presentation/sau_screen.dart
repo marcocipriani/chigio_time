@@ -505,6 +505,7 @@ class _SauStackedChart extends StatelessWidget {
           );
         }),
       ),
+      duration: Duration.zero,
     );
   }
 }

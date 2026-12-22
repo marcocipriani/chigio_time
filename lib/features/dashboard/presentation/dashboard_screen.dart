@@ -1,3 +1,4 @@
+import '../../../app/theme/app_motion.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -164,7 +165,10 @@ class DashboardScreen extends ConsumerWidget {
                 ? _GpsPromptCard(
                     profileData: profileData,
                     isDark: isDark,
-                    onClockIn: () => notifier.startTurn(DateTime.now()),
+                    onClockIn: () => confirmTimerChange(
+                      context,
+                      () => notifier.startTurn(DateTime.now()),
+                    ),
                   )
                 : null;
 
@@ -1152,82 +1156,106 @@ class _NoteSectionState extends ConsumerState<_NoteSection> {
               ],
             ),
           ),
-          if (_expanded) ...[
-            const SizedBox(height: 10),
-            Container(
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.06)
-                    : Colors.black.withValues(alpha: 0.04),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.1)
-                      : Colors.white.withValues(alpha: 0.7),
-                ),
-              ),
-              child: TextField(
-                controller: _ctrl,
-                maxLines: 3,
-                maxLength: 500,
-                scrollPadding: const EdgeInsets.only(bottom: 220),
-                style: TextStyle(fontSize: 13, color: textMain),
-                decoration: InputDecoration(
-                  hintText: AppStrings.notePlaceholder,
-                  hintStyle: TextStyle(fontSize: 13, color: textSub),
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.all(12),
-                  counterText: '',
-                ),
-                onChanged: (_) => setState(() => _saved = false),
-              ),
-            ),
-            if (_dirty || _saving) ...[
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerRight,
-                child: AppTappable(
-                  onTap: _saving ? null : _save,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: _saving
-                          ? null
-                          : const LinearGradient(
-                              colors: [Color(0xE60055A5), Color(0xF2003D8F)],
-                            ),
-                      color: _saving
-                          ? (isDark
-                                ? Colors.white.withValues(alpha: 0.1)
-                                : Colors.black.withValues(alpha: 0.06))
-                          : null,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: _saving
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.blue400,
-                            ),
-                          )
-                        : const Text(
-                            AppStrings.save,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
+          AnimatedSize(
+            duration: context.motion(180),
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: context.motion(180),
+              layoutBuilder: (current, previous) =>
+                  current ?? const SizedBox.shrink(),
+              child: !_expanded
+                  ? const SizedBox.shrink()
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 10),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.06)
+                                : Colors.black.withValues(alpha: 0.04),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.1)
+                                  : Colors.white.withValues(alpha: 0.7),
                             ),
                           ),
-                  ),
-                ),
-              ),
-            ], // end if (_dirty || _saving)
-          ], // end if (_expanded)
+                          child: TextField(
+                            controller: _ctrl,
+                            maxLines: 3,
+                            maxLength: 500,
+                            scrollPadding: const EdgeInsets.only(bottom: 220),
+                            style: TextStyle(fontSize: 13, color: textMain),
+                            decoration: InputDecoration(
+                              hintText: AppStrings.notePlaceholder,
+                              hintStyle: TextStyle(
+                                fontSize: 13,
+                                color: textSub,
+                              ),
+                              border: InputBorder.none,
+                              contentPadding: const EdgeInsets.all(12),
+                              counterText: '',
+                            ),
+                            onChanged: (_) => setState(() => _saved = false),
+                          ),
+                        ),
+                        if (_dirty || _saving) ...[
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: AppTappable(
+                              onTap: _saving ? null : _save,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: _saving
+                                      ? null
+                                      : const LinearGradient(
+                                          colors: [
+                                            Color(0xE60055A5),
+                                            Color(0xF2003D8F),
+                                          ],
+                                        ),
+                                  color: _saving
+                                      ? (isDark
+                                            ? Colors.white.withValues(
+                                                alpha: 0.1,
+                                              )
+                                            : Colors.black.withValues(
+                                                alpha: 0.06,
+                                              ))
+                                      : null,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: _saving
+                                    ? const SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: AppColors.blue400,
+                                        ),
+                                      )
+                                    : const Text(
+                                        AppStrings.save,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ], // end if (_dirty || _saving)
+                      ],
+                    ),
+            ),
+          ),
         ],
       ),
     );

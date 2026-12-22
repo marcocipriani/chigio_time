@@ -1,3 +1,4 @@
+import 'package:chigio_time/app/theme/app_motion.dart';
 import 'dart:async' show unawaited;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -307,11 +308,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       crossFadeState: _showEmailForm
                           ? CrossFadeState.showSecond
                           : CrossFadeState.showFirst,
-                      duration: const Duration(milliseconds: 220),
+                      duration: context.motion(180),
                     ),
 
                     AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
+                      duration: context.motion(140),
                       transitionBuilder: (child, animation) => SizeTransition(
                         sizeFactor: animation,
                         alignment: Alignment.topCenter,
@@ -516,6 +517,38 @@ class _EmailForm extends StatefulWidget {
 }
 
 class _EmailFormState extends State<_EmailForm> {
+  final _form = GlobalKey<FormState>();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  final _repeatFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
+    _repeatFocus.dispose();
+    super.dispose();
+  }
+
+  String? _emailError(String? value) {
+    final email = value?.trim() ?? '';
+    return !RegExp(r'^[^@\s]+@[^@\s]+$').hasMatch(email)
+        ? 'Inserisci un indirizzo email valido'
+        : null;
+  }
+
+  void _submit() {
+    if (_form.currentState!.validate()) {
+      widget.onSignIn();
+    } else if (_emailError(widget.emailCtrl.text) != null) {
+      _emailFocus.requestFocus();
+    } else if (widget.passCtrl.text.isEmpty) {
+      _passwordFocus.requestFocus();
+    } else {
+      _repeatFocus.requestFocus();
+    }
+  }
+
   bool _obscurePass = true;
   bool _obscurePass2 = true;
 
@@ -544,126 +577,93 @@ class _EmailFormState extends State<_EmailForm> {
           : AppColors.neutral400,
     );
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // ── Header row ────────────────────────────────────────────
-          Row(
-            children: [
-              Icon(Icons.email_outlined, size: 16, color: widget.textSub),
-              const SizedBox(width: 8),
-              Text(
-                widget.isRegister
-                    ? AppStrings.registerEmail
-                    : AppStrings.signInEmail,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: widget.textSub,
+    return Form(
+      key: _form,
+      autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ── Header row ────────────────────────────────────────────
+            Row(
+              children: [
+                Icon(Icons.email_outlined, size: 16, color: widget.textSub),
+                const SizedBox(width: 8),
+                Text(
+                  widget.isRegister
+                      ? AppStrings.registerEmail
+                      : AppStrings.signInEmail,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: widget.textSub,
+                  ),
                 ),
-              ),
-              const Spacer(),
-              AppTappable(
-                onTap: widget.onCollapse,
-                child: Icon(
-                  Icons.keyboard_arrow_up_rounded,
-                  size: 20,
-                  color: widget.textSub,
+                const Spacer(),
+                AppTappable(
+                  onTap: widget.onCollapse,
+                  child: Icon(
+                    Icons.keyboard_arrow_up_rounded,
+                    size: 20,
+                    color: widget.textSub,
+                  ),
                 ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 14),
-
-          // ── Email field ───────────────────────────────────────────
-          TextField(
-            controller: widget.emailCtrl,
-            keyboardType: TextInputType.emailAddress,
-            style: textStyle,
-            decoration: InputDecoration(
-              hintText: AppStrings.emailPlaceholder,
-              hintStyle: hintStyle,
-              labelText: AppStrings.emailLabel,
-              labelStyle: TextStyle(fontSize: 13, color: widget.textSub),
-              border: fieldBorder,
-              enabledBorder: fieldBorder,
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(
-                  color: AppColors.blue400,
-                  width: 1.5,
-                ),
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-              isDense: true,
-              filled: true,
-              fillColor: Colors.transparent,
+              ],
             ),
-          ),
 
-          const SizedBox(height: 10),
+            const SizedBox(height: 14),
 
-          // ── Password field ────────────────────────────────────────
-          TextField(
-            controller: widget.passCtrl,
-            obscureText: _obscurePass,
-            style: textStyle,
-            decoration: InputDecoration(
-              hintText: AppStrings.passwordPlaceholder,
-              hintStyle: hintStyle,
-              labelText: AppStrings.passwordLabel,
-              labelStyle: TextStyle(fontSize: 13, color: widget.textSub),
-              border: fieldBorder,
-              enabledBorder: fieldBorder,
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(
-                  color: AppColors.blue400,
-                  width: 1.5,
-                ),
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-              isDense: true,
-              filled: true,
-              fillColor: Colors.transparent,
-              suffixIcon: AppTappable(
-                onTap: () => setState(() => _obscurePass = !_obscurePass),
-                child: Icon(
-                  _obscurePass
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 18,
-                  color: widget.textSub,
-                ),
-              ),
-            ),
-          ),
-
-          // ── Confirm password (register only) ──────────────────────
-          if (widget.isRegister) ...[
-            const SizedBox(height: 10),
-            TextField(
-              controller: widget.passCtrl2,
-              obscureText: _obscurePass2,
+            // ── Email field ───────────────────────────────────────────
+            TextFormField(
+              controller: widget.emailCtrl,
+              focusNode: _emailFocus,
+              validator: _emailError,
+              keyboardType: TextInputType.emailAddress,
               style: textStyle,
               decoration: InputDecoration(
-                hintText: AppStrings.repeatPassword,
+                hintText: AppStrings.emailPlaceholder,
                 hintStyle: hintStyle,
-                labelText: AppStrings.confirmPassword,
+                labelText: AppStrings.emailLabel,
+                labelStyle: TextStyle(fontSize: 13, color: widget.textSub),
+                border: fieldBorder,
+                enabledBorder: fieldBorder,
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(
+                    color: AppColors.blue400,
+                    width: 1.5,
+                  ),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                isDense: true,
+                filled: true,
+                fillColor: Colors.transparent,
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            // ── Password field ────────────────────────────────────────
+            TextFormField(
+              controller: widget.passCtrl,
+              focusNode: _passwordFocus,
+              validator: (v) =>
+                  v == null || v.isEmpty ? 'Inserisci la password' : null,
+              obscureText: _obscurePass,
+              style: textStyle,
+              decoration: InputDecoration(
+                hintText: AppStrings.passwordPlaceholder,
+                hintStyle: hintStyle,
+                labelText: AppStrings.passwordLabel,
                 labelStyle: TextStyle(fontSize: 13, color: widget.textSub),
                 border: fieldBorder,
                 enabledBorder: fieldBorder,
@@ -682,9 +682,9 @@ class _EmailFormState extends State<_EmailForm> {
                 filled: true,
                 fillColor: Colors.transparent,
                 suffixIcon: AppTappable(
-                  onTap: () => setState(() => _obscurePass2 = !_obscurePass2),
+                  onTap: () => setState(() => _obscurePass = !_obscurePass),
                   child: Icon(
-                    _obscurePass2
+                    _obscurePass
                         ? Icons.visibility_outlined
                         : Icons.visibility_off_outlined,
                     size: 18,
@@ -693,74 +693,122 @@ class _EmailFormState extends State<_EmailForm> {
                 ),
               ),
             ),
-          ],
 
-          const SizedBox(height: 6),
-
-          // ── Forgot password (login only) ──────────────────────────
-          if (!widget.isRegister)
-            Align(
-              alignment: Alignment.centerRight,
-              child: AppTappable(
-                onTap: widget.onForgotPassword,
-                child: Text(
-                  AppStrings.forgotPassword,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.blue400,
+            // ── Confirm password (register only) ──────────────────────
+            if (widget.isRegister) ...[
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: widget.passCtrl2,
+                focusNode: _repeatFocus,
+                validator: (v) => v != widget.passCtrl.text
+                    ? AppStrings.passwordMismatch
+                    : null,
+                obscureText: _obscurePass2,
+                style: textStyle,
+                decoration: InputDecoration(
+                  hintText: AppStrings.repeatPassword,
+                  hintStyle: hintStyle,
+                  labelText: AppStrings.confirmPassword,
+                  labelStyle: TextStyle(fontSize: 13, color: widget.textSub),
+                  border: fieldBorder,
+                  enabledBorder: fieldBorder,
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(
+                      color: AppColors.blue400,
+                      width: 1.5,
+                    ),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  isDense: true,
+                  filled: true,
+                  fillColor: Colors.transparent,
+                  suffixIcon: AppTappable(
+                    onTap: () => setState(() => _obscurePass2 = !_obscurePass2),
+                    child: Icon(
+                      _obscurePass2
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 18,
+                      color: widget.textSub,
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
 
-          const SizedBox(height: 14),
+            const SizedBox(height: 6),
 
-          // ── Sign-in / Register button ─────────────────────────────
-          SizedBox(
-            height: 44,
-            child: ElevatedButton(
-              onPressed: widget.loading ? null : widget.onSignIn,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.blue600,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                elevation: 0,
-              ),
-              child: widget.loading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : Text(
-                      widget.isRegister
-                          ? AppStrings.registerLink
-                          : AppStrings.signInBtn,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
+            // ── Forgot password (login only) ──────────────────────────
+            if (!widget.isRegister)
+              Align(
+                alignment: Alignment.centerRight,
+                child: AppTappable(
+                  onTap: widget.onForgotPassword,
+                  child: Text(
+                    AppStrings.forgotPassword,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.blue400,
                     ),
-            ),
-          ),
+                  ),
+                ),
+              ),
 
-          const SizedBox(height: 10),
+            const SizedBox(height: 14),
 
-          // ── Toggle login/register ─────────────────────────────────
-          Center(
-            child: _AuthModeToggle(
-              isRegister: widget.isRegister,
-              textSub: widget.textSub,
-              onTap: widget.onToggleMode,
+            // ── Sign-in / Register button ─────────────────────────────
+            SizedBox(
+              height: 44,
+              child: ElevatedButton(
+                onPressed: widget.loading ? null : _submit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.blue600,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  elevation: 0,
+                ),
+                child: widget.loading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                      )
+                    : Text(
+                        widget.isRegister
+                            ? AppStrings.registerLink
+                            : AppStrings.signInBtn,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+              ),
             ),
-          ),
-        ],
+
+            const SizedBox(height: 10),
+
+            // ── Toggle login/register ─────────────────────────────────
+            Center(
+              child: _AuthModeToggle(
+                isRegister: widget.isRegister,
+                textSub: widget.textSub,
+                onTap: widget.onToggleMode,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

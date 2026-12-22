@@ -1,3 +1,4 @@
+import 'package:chigio_time/app/theme/app_motion.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -85,7 +86,7 @@ class OnboardingScreen extends ConsumerWidget {
                   children: List.generate(_totalSteps, (i) {
                     final active = i == state.currentStep;
                     return AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
+                      duration: context.motion(160),
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       width: active ? 20 : 7,
                       height: 7,
@@ -104,17 +105,7 @@ class OnboardingScreen extends ConsumerWidget {
 
               Expanded(
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 280),
-                  transitionBuilder: (child, anim) => FadeTransition(
-                    opacity: anim,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0.05, 0),
-                        end: Offset.zero,
-                      ).animate(anim),
-                      child: child,
-                    ),
-                  ),
+                  duration: context.motion(160),
                   child: _buildStep(
                     context,
                     ref,
@@ -304,12 +295,16 @@ class OnboardingScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
+              TextFormField(
+                initialValue: state.name,
                 style: TextStyle(fontSize: 16, color: textMain),
                 onChanged: notifier.setName,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
                   hintText: AppStrings.yourFullName,
+                  helperText: state.name.trim().isEmpty
+                      ? AppStrings.enterNameToContinue
+                      : null,
                   hintStyle: TextStyle(color: textSub),
                 ),
               ),
@@ -334,7 +329,7 @@ class OnboardingScreen extends ConsumerWidget {
                           child: AppTappable(
                             onTap: () => notifier.setGender(val),
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
+                              duration: context.motion(140),
                               height: 60,
                               decoration: BoxDecoration(
                                 color: selected
@@ -407,6 +402,9 @@ class OnboardingScreen extends ConsumerWidget {
               onChanged: notifier.setAdministration,
               decoration: InputDecoration(
                 hintText: AppStrings.administrationHint,
+                helperText: state.administration.trim().isEmpty
+                    ? AppStrings.administrationRequired
+                    : null,
                 hintStyle: TextStyle(color: textSub),
               ),
             ),
@@ -572,7 +570,7 @@ class OnboardingScreen extends ConsumerWidget {
                                 ? null
                                 : () => notifier.toggleLongWorkDay(weekday),
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
+                              duration: context.motion(140),
                               width: 48,
                               height: 48,
                               decoration: BoxDecoration(
@@ -1080,7 +1078,7 @@ class _VariantChip extends StatelessWidget {
       child: AppTappable(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: context.motion(140),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           decoration: BoxDecoration(
             color: selected
@@ -1149,7 +1147,7 @@ class _ContractChip extends StatelessWidget {
     return AppTappable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: context.motion(140),
         width: 96,
         height: 52,
         decoration: BoxDecoration(
@@ -1203,7 +1201,7 @@ class _ThemeChip extends StatelessWidget {
     return AppTappable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: context.motion(140),
         width: 130,
         height: 110,
         decoration: BoxDecoration(

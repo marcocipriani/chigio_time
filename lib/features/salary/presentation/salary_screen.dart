@@ -1,3 +1,5 @@
+import '../../../app/theme/app_motion.dart';
+import '../../../core/utils/haptics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -127,7 +129,14 @@ class SalaryScreen extends ConsumerWidget {
         );
       }
       widgets.add(
-        _PaymentRow(payment: p, onTap: () => _openEditSheet(context, ref, p)),
+        MotionSwap(
+          key: ValueKey(p.id),
+          child: _PaymentRow(
+            key: ValueKey((p.date, p.type, p.netAmount, p.grossAmount, p.note)),
+            payment: p,
+            onTap: () => _openEditSheet(context, ref, p),
+          ),
+        ),
       );
     }
     return widgets;
@@ -526,7 +535,7 @@ class _Legend extends StatelessWidget {
 class _PaymentRow extends StatelessWidget {
   final SalaryPayment payment;
   final VoidCallback onTap;
-  const _PaymentRow({required this.payment, required this.onTap});
+  const _PaymentRow({super.key, required this.payment, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -692,6 +701,7 @@ class _SalaryEditSheetState extends State<_SalaryEditSheet> {
   late final TextEditingController _net;
   late final TextEditingController _note;
   bool _saving = false;
+  String? _error;
 
   @override
   void initState() {
@@ -737,14 +747,17 @@ class _SalaryEditSheetState extends State<_SalaryEditSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final net = _parse(_net.text);
     if (net <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.salaryInvalidAmount)),
-      );
+      setState(() => _error = AppStrings.salaryInvalidAmount);
       return;
     }
-    setState(() => _saving = true);
+    final confirm = Haptics.confirmation(context);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     final repo = widget.ref.read(salaryRepositoryProvider);
     final gross = _parse(_gross.text);
     final note = _note.text.trim();
@@ -772,11 +785,14 @@ class _SalaryEditSheetState extends State<_SalaryEditSheet> {
         );
       }
       if (mounted) {
+        confirm();
         Navigator.pop(context);
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text(AppStrings.salarySaved)));
       }
+    } catch (error) {
+      if (mounted) setState(() => _error = AppStrings.errorSave(error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -904,6 +920,14 @@ class _SalaryEditSheetState extends State<_SalaryEditSheet> {
                 isDark,
               ),
             ),
+            if (_error != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
             const SizedBox(height: 18),
             SizedBox(
               height: 50,
